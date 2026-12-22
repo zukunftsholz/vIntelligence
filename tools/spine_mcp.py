@@ -7,9 +7,10 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
-import validate
+if __package__:
+    from . import validate
+else:
+    import validate
 
 TOOLS = []
 
@@ -39,7 +40,7 @@ register("build_kit", "Copy every file from a reviewed public static edition to 
          ("edition", "out"), bool_optional=("with_motion",))
 
 
-def call(name, args):
+def call(name, args, state_path=None):
     schema = next((t["inputSchema"] for t in TOOLS if t["name"] == name), None)
     if not schema or not isinstance(args, dict) or not set(schema["required"]) <= args.keys():
         raise ValueError("Unknown tool or missing arguments")
@@ -57,21 +58,18 @@ def call(name, args):
         return dict(content=[dict(type="text", text=text)], isError=False)
 
     if name == "spine_validate":
-        try:
-            data = json.loads(Path(args["brand"]).read_text(encoding="utf-8-sig"))
-        except Exception as exc:
-            return dict(content=[dict(type="text", text=json.dumps({"ok": False, "errors": [str(exc)], "warnings": []}, ensure_ascii=False))], isError=True)
-        res = validate.validate_brand(data, strict=args.get("strict", False), release_check=args.get("release_check", False))
-        return dict(content=[dict(type="text", text=json.dumps(res, ensure_ascii=False))], isError=not res["ok"])
-
-    if name == "spine_check_contract":
+        res = validate.validate_file(args["brand"], strict=args.get("strict", False),
+                                     release_check=args.get("release_check", False))
+    elif name == "spine_check_contract":
         res = validate.validate_contract(args["edition"], strict=args.get("strict", False))
-        return dict(content=[dict(type="text", text=json.dumps(res, ensure_ascii=False))], isError=not res["ok"])
-
-    if name == "spine_diff_tokens":
+    elif name == "spine_diff_tokens":
         res = validate.diff_tokens(args["base"], args["incoming"], brand_path=args.get("brand"))
-        return dict(content=[dict(type="text", text=json.dumps(res, ensure_ascii=False))], isError=not res["ok"])
+    else:
+        return _run_cli(name, args, state_path)
+    return dict(content=[dict(type="text", text=json.dumps(res, ensure_ascii=False))], isError=not res["ok"])
 
+
+def _run_cli(name, args, state_path):
     if name == "spine_inspect":
         cmd = ["inspect"]
     elif name == "spine_strip_draft":
@@ -85,12 +83,15 @@ def call(name, args):
         if args.get("with_motion"):
             cmd.append("--with-motion")
 
+    if state_path is not None:
+        cmd.extend(["--state", str(state_path)])
     run = subprocess.run([sys.executable, "-B", "-X", "utf8", str(HERE / "spine.py"), "--format", "json", *cmd],
                          stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8")
-    return dict(content=[dict(type="text", text=(run.stdout + run.stderr).strip())], isError=bool(run.returncode))
+    text = run.stdout.strip() or json.dumps(dict(status="error", errors=[run.stderr.strip()]), ensure_ascii=False)
+    return dict(content=[dict(type="text", text=text)], isError=bool(run.returncode))
 
 
-def respond(request):
+def respond(request, state_path=None):
     reply = {"jsonrpc": "2.0", "id": None}
     if not isinstance(request, dict) or request.get("jsonrpc") != "2.0" or not isinstance(request.get("method"), str):
         return dict(reply, error=dict(code=-32600, message="Invalid request"))
@@ -107,7 +108,7 @@ def respond(request):
         elif method == "tools/list":
             result = {"tools": TOOLS}
         elif method == "tools/call":
-            result = call(params.get("name"), params.get("arguments", {}))
+            result = call(params.get("name"), params.get("arguments", {}), state_path)
         elif method in ("notifications/initialized", "ping"):
             result = {}
         else:
@@ -119,22 +120,22 @@ def respond(request):
         return dict(reply, error=dict(code=-32603, message=str(exc)))
 
 
-def serve(source, sink):
+def serve(source, sink, state_path=None):
     for line in source:
         try:
-            response = respond(json.loads(line))
+            response = respond(json.loads(line), state_path)
         except json.JSONDecodeError:
             response = dict(jsonrpc="2.0", id=None, error=dict(code=-32700, message="Parse error"))
         if response is not None:
             print(json.dumps(response), file=sink, flush=True)
 
 
-def self_test():
+def self_test(state_path=None):
     messages = [dict(id=1, method="initialize"), dict(method="notifications/initialized"),
                 dict(id=2, method="tools/list"), dict(id=3, method="tools/call", params=dict(name="spine_inspect"))]
     source = io.StringIO("".join(json.dumps(dict(m, jsonrpc="2.0")) + "\n" for m in messages))
     sink = io.StringIO()
-    serve(source, sink)
+    serve(source, sink, state_path)
     hello, listing, inspect = [json.loads(line)["result"] for line in sink.getvalue().splitlines()]
     if not hello["protocolVersion"] or len(listing["tools"]) != 8 or inspect["isError"] or "status" not in json.loads(inspect["content"][0]["text"]):
         raise ValueError("MCP self-test failed")

@@ -6,9 +6,9 @@ import tempfile
 from pathlib import Path
 
 if __package__:
-    from .dam import manifest
+    from .spine_io import save as manifest
 else:
-    from dam import manifest
+    from spine_io import save as manifest
 
 
 def find_browser():
@@ -65,6 +65,8 @@ def build_browser_args(browser, src_path, dest_path, profile_dir, width=1280, he
 
 def capture_snapshots(target_path, out_dir, width=1280, height=720,
                       print_pdf=False, color_scheme=None, reduced_motion=False):
+    if width <= 0 or height <= 0:
+        raise ValueError("Viewport width and height must be positive")
     files = targets(target_path)
     browser = find_browser()
     if not browser:

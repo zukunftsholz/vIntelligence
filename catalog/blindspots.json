@@ -877,7 +877,7 @@
       "applies": [
         "always"
       ],
-      "min_scale": "solo"
+      "min_scale": "club"
     },
     {
       "id": "BS-DIG-06",
@@ -888,7 +888,7 @@
       "applies": [
         "always"
       ],
-      "min_scale": "solo"
+      "min_scale": "club"
     },
     {
       "id": "BS-DIG-07",
