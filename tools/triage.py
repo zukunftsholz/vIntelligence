@@ -47,7 +47,7 @@ def brand_of(L, lpath):
     return bp, load(bp)
 
 def die(msg, code=2):
-    print("ERROR", msg); sys.exit(code)
+    print("ERROR", msg, file=sys.stderr); sys.exit(code)
 
 # ---------------------------------------------------------------- gate
 def gate_problems(path):
@@ -323,11 +323,22 @@ def cmd_reopen(a):
         i = find(L, iid); i["status"] = "open"; i["refs"] = []
     save(a.ledger, L); print("已重新打开", ", ".join(a.ids)); return 0
 
+def _split_suffix(index):
+    chars = []
+    n = index
+    while True:
+        n, rem = divmod(n, 26)
+        chars.append(chr(97 + rem))
+        if n == 0:
+            break
+        n -= 1
+    return "".join(reversed(chars))
+
 def cmd_split(a):
     L = load(a.ledger); p = find(L, a.id)
     kids = []
     for n, t in enumerate(a.texts):
-        kid = {"id": f"{p['id']}{chr(97 + n)}", "section": p["section"], "text": t, "bucket": classify(t),
+        kid = {"id": f"{p['id']}{_split_suffix(n)}", "section": p["section"], "text": t, "bucket": classify(t),
                "status": "open", "refs": [], "note": f"拆自 {p['id']}"}
         kids.append(kid)
     p["status"] = "split"; p["note"] = "已拆为 " + ",".join(k["id"] for k in kids)

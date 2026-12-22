@@ -22,13 +22,14 @@ def contrast_ratio(c1, c2):
 
 
 def contrast_matrix(d, errors=None):
-    """Yield valid measurements; optionally collect invalid inputs and failed pairs."""
+    """Return valid measurements; optionally collect invalid inputs and failed pairs."""
+    results = []
     assets = d.get("assets", {})
     pairs = assets.get("contrast_pairs", []) if isinstance(assets, dict) else None
     if not isinstance(pairs, list):
         if errors is not None:
             errors.append("assets.contrast_pairs 须为列表")
-        return
+        return results
     for index, pair in enumerate(pairs, 1):
         label = f"contrast_pairs[{index}]"
         if not isinstance(pair, dict) or not all(is_hex(pair.get(k)) for k in ("fg", "bg")):
@@ -52,4 +53,5 @@ def contrast_matrix(d, errors=None):
                               f"{ratio:.3f}:1 < 要求 {minimum}:1")
         else:
             grade = "PASS AAA" if ratio >= 7 else "PASS AA" if ratio >= 4.5 else "PASS LARGE" if ratio >= 3 else "PASS"
-        yield fg, bg, ratio, grade
+        results.append((fg, bg, ratio, grade))
+    return results

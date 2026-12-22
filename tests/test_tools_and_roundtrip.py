@@ -209,3 +209,68 @@ class ToolsAndRoundtripTest(unittest.TestCase):
         p2 = self.work / "icon.webp"
         p2.write_bytes(vp8l)
         self.assertEqual(dam.webp_size(p2), (320, 240))
+
+    def test_mcp_version_utf8_and_null_arguments(self):
+        import io
+        init_res = spine_mcp.respond({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+        self.assertEqual(init_res["result"]["serverInfo"]["version"], "3.0")
+        null_args = spine_mcp.respond({
+            "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+            "params": {"name": "spine_inspect", "arguments": None},
+        })
+        self.assertIn("result", null_args)
+        self.assertFalse(null_args["result"]["isError"])
+        sink = io.StringIO()
+        spine_mcp.serve(io.StringIO(json.dumps({
+            "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+            "params": {"name": "spine_guide"},
+        }) + "\n"), sink)
+        self.assertIn("品牌", sink.getvalue())
+
+    def test_dam_jpeg_rejects_truncated_and_invalid_segment_length(self):
+        truncated = self.work / "trunc.jpg"
+        truncated.write_bytes(b"\xff\xd8\xff\xe0\x00")
+        with self.assertRaises(ValueError):
+            dam.jpeg_size(truncated)
+        bad_len = self.work / "badlen.jpg"
+        bad_len.write_bytes(b"\xff\xd8\xff\xe0\x00\x01")
+        with self.assertRaises(ValueError):
+            dam.jpeg_size(bad_len)
+
+    def test_triage_die_stderr_and_split_suffix_beyond_26(self):
+        self.assertEqual(triage._split_suffix(0), "a")
+        self.assertEqual(triage._split_suffix(25), "z")
+        self.assertEqual(triage._split_suffix(26), "aa")
+        self.assertEqual(triage._split_suffix(52), "ba")
+        ledger = self.work / "ledger.json"
+        ledger.write_text(json.dumps({"items": []}), encoding="utf-8")
+        run = subprocess.run(
+            [sys.executable, "-B", "-X", "utf8", str(ROOT / "tools/triage.py"), "conflict", str(ledger), "F999", "--with", "A", "--note", "x"],
+            capture_output=True, encoding="utf-8",
+        )
+        self.assertEqual(run.returncode, 2)
+        self.assertEqual(run.stdout, "")
+        self.assertIn("ERROR", run.stderr)
+
+    def test_contrast_matrix_populates_errors_without_iteration(self):
+        from tools import contrast
+        issues = []
+        rows = contrast.contrast_matrix({"assets": {"contrast_pairs": [{"fg": "#FFFFFF", "bg": "#FFFFFF"}]}}, issues)
+        self.assertIsInstance(rows, list)
+        self.assertEqual(len(issues), 1)
+
+    def test_compare_skips_symlinked_local_svg(self):
+        from unittest import mock
+        ed = self.work / "cmp_sym"
+        ed.mkdir()
+        (ed / "mark.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"></svg>', encoding="utf-8")
+        html_in = '<html><body><img src="mark.svg"></body></html>'
+        orig_is_symlink = Path.is_symlink
+
+        def fake_is_symlink(self_path):
+            return True if self_path.name == "mark.svg" else orig_is_symlink(self_path)
+
+        with mock.patch.object(Path, "is_symlink", fake_is_symlink):
+            rendered = build_kit._inline_local_images(html_in, ed)
+        self.assertNotIn("data:image/svg+xml;base64,", rendered)
+        self.assertIn('src="mark.svg"', rendered)

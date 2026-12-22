@@ -66,7 +66,12 @@ def jpeg_size(path):
             marker = b[0]
             if marker in (0xD8, 0xD9) or 0xD0 <= marker <= 0xD7:
                 continue
-            seg_len = struct.unpack(">H", stream.read(2))[0]
+            raw_len = stream.read(2)
+            if len(raw_len) < 2:
+                raise ValueError("truncated JPEG segment length")
+            seg_len = struct.unpack(">H", raw_len)[0]
+            if seg_len < 2:
+                raise ValueError("invalid JPEG segment length")
             if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
                 data = stream.read(5)
                 if len(data) < 5:

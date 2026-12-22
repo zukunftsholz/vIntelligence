@@ -104,11 +104,12 @@ def respond(request, state_path=None):
         if not isinstance(params, dict):
             raise ValueError("Expected object params")
         if method == "initialize":
-            result = dict(protocolVersion="2024-11-05", capabilities={"tools": {}}, serverInfo=dict(name="brand-spine", version="3.1"))
+            result = dict(protocolVersion="2024-11-05", capabilities={"tools": {}}, serverInfo=dict(name="brand-spine", version="3.0"))
         elif method == "tools/list":
             result = {"tools": TOOLS}
         elif method == "tools/call":
-            result = call(params.get("name"), params.get("arguments", {}), state_path)
+            raw_args = params.get("arguments")
+            result = call(params.get("name"), {} if raw_args is None else raw_args, state_path)
         elif method in ("notifications/initialized", "ping"):
             result = {}
         else:
@@ -127,7 +128,7 @@ def serve(source, sink, state_path=None):
         except json.JSONDecodeError:
             response = dict(jsonrpc="2.0", id=None, error=dict(code=-32700, message="Parse error"))
         if response is not None:
-            print(json.dumps(response), file=sink, flush=True)
+            print(json.dumps(response, ensure_ascii=False), file=sink, flush=True)
 
 
 def self_test(state_path=None):

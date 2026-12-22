@@ -56,9 +56,12 @@ def _inline_local_images(raw_html, base_dir):
         attr, quote, ref = match.group(1), match.group(2), match.group(3).strip()
         if not ref or ref.startswith(("data:", "http://", "https://", "#", "//")):
             return match.group(0)
-        cand = (base / ref).resolve()
+        raw_cand = base / ref
+        if raw_cand.is_symlink():
+            return match.group(0)
+        cand = raw_cand.resolve()
         ext = cand.suffix.lower()
-        if (ext not in INLINE_IMG_EXTS or not cand.is_file() or cand.is_symlink()
+        if (ext not in INLINE_IMG_EXTS or not cand.is_file()
                 or (base != cand.parent and base not in cand.parents)
                 or cand.stat().st_size > MAX_INLINE_BYTES):
             return match.group(0)
