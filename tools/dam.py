@@ -7,9 +7,9 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 if __package__:
-    from .spine_io import save as manifest
+    from .vintelligence_io import save as manifest
 else:
-    from spine_io import save as manifest
+    from vintelligence_io import save as manifest
 
 FONTS = {".woff2", ".woff", ".ttf", ".otf"}
 EXTENSIONS = FONTS | {".svg", ".png", ".jpg", ".jpeg", ".webp", ".ico", ".avif", ".pdf"}
@@ -156,6 +156,6 @@ def scan_assets(assets_dir, brand_data=None):
     counts = collections.Counter(i["role"] for i in items)
     if counts["mark-full"] and "mark-full" not in vectors:
         warnings.append("Primary mark has no valid SVG vector source")
-    return {"$spec": "brand-spine-dam/3.0", "root": str(base), "total_assets": len(items),
+    return {"$spec": "vintelligence-dam/3.0", "root": str(base), "total_assets": len(items),
             "by_role": dict(counts), "warnings": warnings, "items": items,
             "licenses": {k: ledger.get(k, "") for k in ("marks", "content", "fonts", "code_tokens")}}

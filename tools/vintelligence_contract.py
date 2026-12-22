@@ -1,13 +1,13 @@
-"""Brand Spine's DTCG subset, exchange files, and incoming token diffs."""
+"""vIntelligence's DTCG subset, exchange files, and incoming token diffs."""
 import re
 from pathlib import Path
 
 if __package__:
     from .contrast import contrast_matrix, contrast_ratio, is_hex
-    from .spine_io import load, load_brand
+    from .vintelligence_io import load, load_brand
 else:
     from contrast import contrast_matrix, contrast_ratio, is_hex
-    from spine_io import load, load_brand
+    from vintelligence_io import load, load_brand
 
 
 DTCG_TYPES = {

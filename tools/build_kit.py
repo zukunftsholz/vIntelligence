@@ -22,7 +22,7 @@ def package(source, output, with_motion=False):
         raise ValueError("Use real directories for the edition and destination")
     src, out = Path(source).resolve(), Path(output).resolve()
     if not src.is_dir():
-        raise ValueError("Expected an authored edition directory, not brand.json. See skills/brand-spine/SKILL.md")
+        raise ValueError("Expected an authored edition directory, not brand.json. See skills/vintelligence/SKILL.md")
     if src == out or src in out.parents or out.exists():
         raise ValueError("Choose a new output directory outside the edition")
     for name in CORE + (MOTION if with_motion else ()):

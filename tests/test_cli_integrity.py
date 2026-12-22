@@ -21,7 +21,7 @@ class CliIntegrityTest(unittest.TestCase):
         self.state = self.work / "project.json"
 
     def cli(self, *args, expected=0, stdin=None):
-        run = subprocess.run([*PYTHON, "-m", "tools.spine", *map(str, args), "--state", str(self.state)],
+        run = subprocess.run([*PYTHON, "-m", "tools.vintelligence", *map(str, args), "--state", str(self.state)],
                              cwd=ROOT, capture_output=True, encoding="utf-8", input=stdin)
         self.assertEqual(run.returncode, expected, run.stdout + run.stderr)
         self.assertNotIn("Traceback", run.stderr)
@@ -67,8 +67,8 @@ class CliIntegrityTest(unittest.TestCase):
 
     def test_mcp_subprocess_returns_one_json_document_and_uses_project_state(self):
         request = dict(jsonrpc="2.0", id=1, method="tools/call", params=dict(
-            name="spine_strip_draft", arguments=dict(draft=str(self.work / "absent.md"), out=str(self.work / "out"))))
-        inspect = dict(request, id=2, params=dict(name="spine_inspect"))
+            name="vintelligence_strip_draft", arguments=dict(draft=str(self.work / "absent.md"), out=str(self.work / "out"))))
+        inspect = dict(request, id=2, params=dict(name="vintelligence_inspect"))
         output = self.cli("mcp", stdin=json.dumps(request) + "\n" + json.dumps(inspect) + "\n")
         first, second = [json.loads(line)["result"] for line in output.splitlines()]
         self.assertTrue(first["isError"])
@@ -113,7 +113,7 @@ class CliIntegrityTest(unittest.TestCase):
             self.assertFalse(out.exists())
         for key, value in (("meta", []), ("assets", None), ("assets", {"colors": [None]}),
                            ("assets", {"logos": {}}), ("assets", {"logos": [{"file": 1}]})):
-            src.write_text(json.dumps({"$spec": "brand-spine/3.0", key: value}), encoding="utf-8")
+            src.write_text(json.dumps({"$spec": "vintelligence/3.0", key: value}), encoding="utf-8")
             error = json.loads(self.cli("assets", "scan", self.work, "--brand", src, "-o", out,
                                         "--format=json", expected=1))
             self.assertIn(key, error["errors"][0])

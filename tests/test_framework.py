@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools import build_kit, spine_mcp, validate
+from tools import build_kit, vintelligence_mcp, validate
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,11 +18,11 @@ class Framework(unittest.TestCase):
         self.work = Path(work.name)
 
     def test_portable_guide(self):
-        result = spine_mcp.call('spine_guide', {})['content'][0]['text']
-        guide = ROOT / 'skills/brand-spine/SKILL.md'
+        result = vintelligence_mcp.call('vintelligence_guide', {})['content'][0]['text']
+        guide = ROOT / 'skills/vintelligence/SKILL.md'
         self.assertEqual(result, guide.read_text(encoding='utf-8'))
         self.assertEqual(subprocess.check_output(
-            [sys.executable, '-B', '-X', 'utf8', str(ROOT / 'tools/spine.py')],
+            [sys.executable, '-B', '-X', 'utf8', str(ROOT / 'tools/vintelligence.py')],
             cwd=self.work, encoding='utf-8').strip(), result.strip())
 
     def edition(self):

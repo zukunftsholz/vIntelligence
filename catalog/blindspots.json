@@ -1,5 +1,5 @@
 {
-  "$spec": "brand-spine-blindspots/2.0",
+  "$spec": "vintelligence-blindspots/2.0",
   "note": "盲区目录 v2.1（按四序位重排：设计本身 → 附着内涵 → Web 交互栈 → 权利规章）。applies: always | entity:<关系> | profile:<community|npo|company>。lands: 答案在骨架或下游的落位。",
   "area_order": [
     "NAM",

@@ -1,5 +1,5 @@
 {
-  "$spec": "brand-spine-components/1.0",
+  "$spec": "vintelligence-components/1.0",
   "$description": "Minimal component contract for Kestrel Press IssueCard.",
   "tokens_ref": "./tokens.dtcg.json",
   "components": [

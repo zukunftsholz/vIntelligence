@@ -1,6 +1,6 @@
-# R2 · Web 交互、界面规范与设计系统在 Brand Spine 中的架构定位调研
+# R2 · Web 交互、界面规范与设计系统在 vIntelligence 中的架构定位调研
 
-> 调研定位：面向技术向与公益性组织（开源社区、NPO、科技企业）的品牌系统框架 **Brand Spine**，检验 Web 无障碍、设计令牌、设计系统分层、网页平台标准、反暗黑模式及开源可执行资产在五层架构（L0–L4 + 实体层）中的归属边界与接口宽度。
+> 调研定位：面向技术向与公益性组织（开源社区、NPO、科技企业）的品牌系统框架 **vIntelligence**，检验 Web 无障碍、设计令牌、设计系统分层、网页平台标准、反暗黑模式及开源可执行资产在五层架构（L0–L4 + 实体层）中的归属边界与接口宽度。
 > 调研日期：2026-12-10｜方法：一手规范与仓库源码优先，主动排查架构假设的反例与回流失效点。
 
 ---
@@ -89,9 +89,9 @@
 ## 3. 「谁拥有什么」四分表（32 项归属判例）
 
 > 四分定义：
-> - **品牌规则（Brand Core）**：存于 Brand Spine L0–L4，跨印刷/线下/数字/产品通用的身份规则，不含组件词。
+> - **品牌规则（Brand Core）**：存于 vIntelligence L0–L4，跨印刷/线下/数字/产品通用的身份规则，不含组件词。
 > - **品牌↔产品接口（Interface / Web Profile）**：在 `exports_to_product` 或 `web` 媒介档案中，将品牌规则与外部标准**编译**成机器可读令牌、资产变体或伦理门禁契约。
-> - **产品层规范（Product Design System / Web UI）**：产品设计系统与前端工程自治，声明 `inherits: brand-spine@x.y`。
+> - **产品层规范（Product Design System / Web UI）**：产品设计系统与前端工程自治，声明 `inherits: vintelligence@x.y`。
 > - **平台或法规强制（Platform / Legal Mandate）**：由 OS、浏览器或法律直接施加，品牌与产品只能登记并遵守。
 
 | # | 具体条目 | 归属分类 | 理由 |
@@ -190,7 +190,7 @@
     • 硬接口 (Hard Exports)：Option 色阶与明暗锚点、字体族与开源许可、18 变体+单色/maskable 标识、VOI 语气与反操弄红线、IMG 伦理红线、反暗黑模式门禁契约
     • 建议接口 (Advisory Mappings)：Shape Family 倾向、图标风格倾向、Expressive 动效性格、文档站预设主题（Docusaurus/MkDocs/Hugo/Sphinx）
        │
-       ▼ (单向只读依赖 inherits: brand-spine@x.y)
+       ▼ (单向只读依赖 inherits: vintelligence@x.y)
 [Product Design System / Web UI (自治)]
   Semantic/Decision Tokens（含状态色、暗色/高对比模式切换）→ Component Tokens → 组件库、ARIA/键盘/聚焦、CWV、数据可视化、页面级无障碍审计
 ```

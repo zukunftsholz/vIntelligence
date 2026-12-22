@@ -1,6 +1,6 @@
 # 01 · 智能体工作架构与可选品牌索引
 
-**任意带 Harness 的智能体均可从 [制作入口](../skills/brand-spine/SKILL.md) 接手。** 智能体能力以月甚至周为单位更新。为让每个项目都能用上新能力，框架提供可复用的判断依据、反例与验收标准，由智能体自行调查、试作、选工具、修改和验收，默认不写生成脚本，也不把现有工具的局限固化成流程。
+**任意带 Harness 的智能体均可从 [制作入口](../skills/vintelligence/SKILL.md) 接手。** 智能体能力以月甚至周为单位更新。为让每个项目都能用上新能力，框架提供可复用的判断依据、反例与验收标准，由智能体自行调查、试作、选工具、修改和验收，默认不写生成脚本，也不把现有工具的局限固化成流程。
 
 **设计先行，企业文化按需。** 先解决「这张图在这里能不能用」：把同一标志放到 20 px 标签页与 80 px 页眉实看细节，再写选图条件。没有使命、愿景、价值观或品牌人格，也能完成整套规范；仅在用户主动委托时展开文化梳理。已有的人类决定照用，缺少文化叙事不算待办。
 
@@ -21,7 +21,7 @@
 
 可从实物样张发现问题，核对原件后提炼 L2 规则，再拿规则试做另一件作品。`seed`/`candidate` 探索期不被权利规章阻断；准备对外发布或投用（`pilot`/`active`）时，L4 许可与治理闸门正式生效。样张只能证明某种做法可用，不能证明组织相信什么。
 
-以下字段仅在选择 `brand-spine/3.0` 索引时查阅，不规定作品版式与篇幅，也不是给用户的问卷。
+以下字段仅在选择 `vintelligence/3.0` 索引时查阅，不规定作品版式与篇幅，也不是给用户的问卷。
 
 ## 2. L0 意图（可选）
 
@@ -92,7 +92,7 @@ not_that: 不是在小图里硬塞所有注释
 1. **导出给产品设计系统（`exports_to_product`，两档）**：
    - **`hard`（硬接口）**：品牌 Option 色阶与明暗对比度达标锚点、字族与 SPDX 许可、多变体/`currentColor`/`maskable` 标识包、语气与反操弄红线、影像伦理红线、**反暗黑模式下游门禁契约**（禁默认预勾选、拒绝与同意视觉对等、退出不难于加入）。
    - **`advisory`（建议性映射）**：Shape Family 抽象性格（禁组件 px）、通用 UI 图标线宽/圆锐大方向、Expressive 动效性格（禁 Productive 微交互毫秒表）、开源文档站预设主题。
-   - Semantic/Component 令牌、组件库、ARIA/键盘、Core Web Vitals、数据可视化多序列色板、HTML `lang`/`dir` 工程实现归产品自治（声明 `inherits: brand-spine@x.y`）。
+   - Semantic/Component 令牌、组件库、ARIA/键盘、Core Web Vitals、数据可视化多序列色板、HTML `lang`/`dir` 工程实现归产品自治（声明 `inherits: vintelligence@x.y`）。
 2. **导出给编辑/出版体系（`exports_to_editorial`）**：专名大小写与译名白名单、跨媒介身份型语言规则、L4 外部标准优先级栈与偏离表、商标非背书免责句、TASL 署名模板。通用语法、标点、Diátaxis、引注细则归编辑体系自治。
 3. **与组织制度（`ops`）的 3 条窄接口**：`CODE_OF_CONDUCT.md`、`GOVERNANCE.md`、`SECURITY.md`、代码 LLM 提交政策、GDPR 档案与财务审计（Form 990）全部留在组织制度中；仅通过 L0 拒绝清单对齐、L2 包容/诚实文案、L4 严重违规撤销商标授权三条窄线衔接。
 
@@ -110,7 +110,7 @@ not_that: 不是在小图里硬塞所有注释
 
 ## 8. 分阶段质量门（Lint）与契约校验
 
-交付结构化索引时运行 `tools/validate.py`，交付 Web 契约包时运行 `tools/spine.py contract <交付目录>`，另验实际作品。`validate.py` 按 `lifecycle_state` 分阶段设闸（`seed`/`candidate` 只硬拦设计本身；`pilot`/`active` 或显式 `--release-check` 激活权利规章发布门禁），核心检查项如下：
+交付结构化索引时运行 `tools/validate.py`，交付 Web 契约包时运行 `tools/vintelligence.py contract <交付目录>`，另验实际作品。`validate.py` 按 `lifecycle_state` 分阶段设闸（`seed`/`candidate` 只硬拦设计本身；`pilot`/`active` 或显式 `--release-check` 激活权利规章发布门禁），核心检查项如下：
 
 1. 规则与原则须有非空 `source` 或有效上层引用（`why` / `because`），已写引用均须成立；脚本只核结构，来源真实性由智能体查证。
 2. 每条规则有 `test`；规则与不变量按 solo 15/4、club 25/6、community 或 org 40/8 核对。

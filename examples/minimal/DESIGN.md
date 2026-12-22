@@ -1,5 +1,5 @@
 ---
-spec: brand-spine/design-contract/1.0
+spec: vintelligence/design-contract/1.0
 org_scale: solo
 lifecycle_state: candidate
 tokens: ./tokens.dtcg.json
@@ -38,7 +38,7 @@ companion_skills:
 ## 4. 三重友好与双向互转边界
 
 - **命名同构**：DTCG 路径 `a.b.c` ↔ CSS `--a-b-c` ↔ Figma Variable `a/b/c`。
-- **反向回流门禁**：在 Figma 或 Stitch 修订后，仅差量回流可互转层并重跑 `python tools/spine.py contract examples/minimal --strict`。
+- **反向回流门禁**：在 Figma 或 Stitch 修订后，仅差量回流可互转层并重跑 `python tools/vintelligence.py contract examples/minimal --strict`。
 
 ## 5. 权利与规章（Rights & Governance · 发布闸门）
 

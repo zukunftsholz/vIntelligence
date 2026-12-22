@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools import spine_mcp, validate
+from tools import vintelligence_mcp, validate
 
 
 STARTER = Path(__file__).resolve().parents[1] / "templates"
@@ -194,7 +194,7 @@ class ContractIntegrityTest(unittest.TestCase):
         path = self.edition / "components.manifest.json"
         for content in (b'[]', b'{"components": null}', b'{"components": [1]}', b'{"components":[{"tokens":1}]}'):
             path.write_bytes(content)
-            response = spine_mcp.call("spine_check_contract", {"edition": str(self.edition)})
+            response = vintelligence_mcp.call("vintelligence_check_contract", {"edition": str(self.edition)})
             self.assertTrue(response["isError"])
             self.assertIn(path.name, json.loads(response["content"][0]["text"])["errors"][0])
         (self.edition / "DESIGN.md").write_bytes(b'\xff')

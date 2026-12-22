@@ -1,0 +1,35 @@
+# vIntelligence
+
+> Open-source, local-first brand guidelines and design token framework (`vintelligence/3.0`) for open-source communities, solo creators, and nonprofits. A lightweight alternative to Frontify with zero-dependency Python 3.8+ validation, WCAG 2.2 contrast checking, W3C DTCG tokens, `DESIGN.md`, Figma/Stitch MCP round-trip contracts, and an optional 8-tool stdio MCP server.
+
+## Primary Entry Points
+
+- [English Overview](README.en.md): concise overview, quick start, and local verification commands.
+- [Chinese Overview](README.md): primary Chinese README and navigation table.
+- [Core Agent Skill](skills/vintelligence/SKILL.md): portable Markdown workflow (`vintelligence`) for any AI agent harness.
+- [Local CLI & MCP Guide](tools/README.md): optional Python 3.8+ standard-library tools (`vintelligence.py`, `validate.py`, `triage.py`, `dam.py`, `snapshot.py`, `build_kit.py`, `vintelligence_mcp.py`).
+
+## Companion Skills
+
+- [brand-anchor](skills/brand-anchor/SKILL.md): isolate legacy prose from verifiable visual anchors.
+- [brand-distill](skills/brand-distill/SKILL.md): distill rules and exceptions while separating UI/product details.
+- [brand-triage](skills/brand-triage/SKILL.md): triage leftover rules, conflicts, and downstream handoffs.
+
+## Templates & Minimal Example
+
+- [Starter DESIGN.md](templates/DESIGN.md): Stitch-compatible semantic design contract under 500 lines.
+- [Starter DTCG Tokens](templates/tokens.dtcg.json): W3C DTCG tokens with light/dark modes and Figma variable metadata.
+- [Starter Component Manifest](templates/components.manifest.json): Auto Layout, variants, and semantic token bindings.
+- [Starter Brand Index](templates/brand.json): optional `vintelligence/3.0` index schema.
+- [Minimal Example](examples/minimal/): smallest contract bundle passing `vintelligence.py contract --strict`.
+
+## Reference Docs (Chinese)
+
+- [00 · Design Foundations](docs/00-design-foundations.md)
+- [01 · Agent Architecture & Staged Gates](docs/01-architecture.md)
+- [02 · Cases](docs/02-cases.md)
+- [03 · Extraction Protocol](docs/03-extraction-protocol.md)
+- [04 · Multi-Entity & Governance Architecture](docs/04-total-architecture.md)
+- [05 · Residue Triage Ledger](docs/05-residue-triage.md)
+- [06 · Standards & Media Boundaries](docs/06-standards-and-media-boundary.md)
+- [07 · Cross-Harness Rehearsal](docs/07-rehearsal.md)

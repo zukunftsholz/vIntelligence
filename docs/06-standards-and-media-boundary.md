@@ -18,7 +18,7 @@
 
 ```mermaid
 flowchart TD
-  subgraph CORE["① 品牌核心 Brand Spine Core (极薄真源: ≤40 规则 / ≤8 不变量)"]
+  subgraph CORE["① 品牌核心 vIntelligence Core (极薄真源: ≤40 规则 / ≤8 不变量)"]
     L0["L0 已确认意图与边界（可选）"]
     L1["L1 已确认原则（可选）"]
     L2["L2 要素规则卡 (受 L4 反向准入闸门卡控)\n• COL: 明暗对比度达标 + 暗底锚点 + 印刷色域/Lab(禁锁付费专色)\n• TYP: 开源可嵌入 SPDX + 非拉丁后备 + 印刷长文槽位\n• LOGO/CMP: 物理 mm + 单色 currentColor + maskable 安全区 + RTL 禁镜像 + 元信息容错\n• MOT: ≤3次/秒 + 必配静态替代\n• IMG/VOI: 尊严/真实/反操弄红线 + 跨媒介身份型编辑规则"]
@@ -112,7 +112,7 @@ flowchart TD
 2. **三重友好与双向无损互转（Human · Agent · Figma / Stitch MCP）**：
    - 单一事实源分治：`tokens.dtcg.json`（唯一数值正本）与 `DESIGN.md`（语义与 Stitch 契约正本，建议 ≤ 500 行）分离，辅以可选 `components.manifest.json` 描述 Auto Layout 盒模型、Variant 轴与语义令牌绑定。
    - 命名同构：DTCG 路径 `a.b.c` ↔ CSS `--a-b-c` ↔ Figma Variable `a/b/c`。正向转入 Figma 时生成绑定变量的原生可编辑组件，拒绝扁平图层。
-   - 差量回流与分区保护：人类在 Figma 或 Stitch 修订后，仅差量拉回可互转区（Round-Trip Safe：令牌数值、明暗模式、组件变体与盒模型）并重跑 WCAG 对比度与 `spine.py diff-tokens` / `contract` 复验；平台专有区（MWG 原生 API 策略、`animation-timeline: scroll()`、印刷 `@page` 出血与 ICC、序位 4 权利规章）保持只读。
+   - 差量回流与分区保护：人类在 Figma 或 Stitch 修订后，仅差量拉回可互转区（Round-Trip Safe：令牌数值、明暗模式、组件变体与盒模型）并重跑 WCAG 对比度与 `vintelligence.py diff-tokens` / `contract` 复验；平台专有区（MWG 原生 API 策略、`animation-timeline: scroll()`、印刷 `@page` 出血与 ICC、序位 4 权利规章）保持只读。
 
 ## 5. 公益伦理、四元资产授权与组织制度防火墙（综合 R4）
 

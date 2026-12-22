@@ -20,7 +20,7 @@ def register(name, description, required=(), optional=(), bool_optional=()):
     for key in bool_optional:
         props[key] = {"type": "boolean"}
     TOOLS.append(dict(
-        name="spine_" + name,
+        name="vintelligence_" + name,
         description=description,
         inputSchema=dict(type="object", properties=props, required=list(required), additionalProperties=False),
     ))
@@ -53,16 +53,16 @@ def call(name, args, state_path=None):
         if expected == "boolean" and not isinstance(value, bool):
             raise ValueError("Invalid argument: " + key)
 
-    if name == "spine_guide":
-        text = (HERE.parent / "skills" / "brand-spine" / "SKILL.md").read_text(encoding="utf-8")
+    if name == "vintelligence_guide":
+        text = (HERE.parent / "skills" / "vintelligence" / "SKILL.md").read_text(encoding="utf-8")
         return dict(content=[dict(type="text", text=text)], isError=False)
 
-    if name == "spine_validate":
+    if name == "vintelligence_validate":
         res = validate.validate_file(args["brand"], strict=args.get("strict", False),
                                      release_check=args.get("release_check", False))
-    elif name == "spine_check_contract":
+    elif name == "vintelligence_check_contract":
         res = validate.validate_contract(args["edition"], strict=args.get("strict", False))
-    elif name == "spine_diff_tokens":
+    elif name == "vintelligence_diff_tokens":
         res = validate.diff_tokens(args["base"], args["incoming"], brand_path=args.get("brand"))
     else:
         return _run_cli(name, args, state_path)
@@ -70,11 +70,11 @@ def call(name, args, state_path=None):
 
 
 def _run_cli(name, args, state_path):
-    if name == "spine_inspect":
+    if name == "vintelligence_inspect":
         cmd = ["inspect"]
-    elif name == "spine_strip_draft":
+    elif name == "vintelligence_strip_draft":
         cmd = ["strip", args["draft"], "-o", args["out"]]
-    elif name == "spine_scan_assets":
+    elif name == "vintelligence_scan_assets":
         cmd = ["assets", "scan", args["assets_dir"], "-o", args["out"]]
         if "brand" in args:
             cmd.extend(["--brand", args["brand"]])
@@ -85,7 +85,7 @@ def _run_cli(name, args, state_path):
 
     if state_path is not None:
         cmd.extend(["--state", str(state_path)])
-    run = subprocess.run([sys.executable, "-B", "-X", "utf8", str(HERE / "spine.py"), "--format", "json", *cmd],
+    run = subprocess.run([sys.executable, "-B", "-X", "utf8", str(HERE / "vintelligence.py"), "--format", "json", *cmd],
                          stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8")
     text = run.stdout.strip() or json.dumps(dict(status="error", errors=[run.stderr.strip()]), ensure_ascii=False)
     return dict(content=[dict(type="text", text=text)], isError=bool(run.returncode))
@@ -104,7 +104,7 @@ def respond(request, state_path=None):
         if not isinstance(params, dict):
             raise ValueError("Expected object params")
         if method == "initialize":
-            result = dict(protocolVersion="2024-11-05", capabilities={"tools": {}}, serverInfo=dict(name="brand-spine", version="3.0"))
+            result = dict(protocolVersion="2024-11-05", capabilities={"tools": {}}, serverInfo=dict(name="vintelligence", version="3.0"))
         elif method == "tools/list":
             result = {"tools": TOOLS}
         elif method == "tools/call":
@@ -133,14 +133,14 @@ def serve(source, sink, state_path=None):
 
 def self_test(state_path=None):
     messages = [dict(id=1, method="initialize"), dict(method="notifications/initialized"),
-                dict(id=2, method="tools/list"), dict(id=3, method="tools/call", params=dict(name="spine_inspect"))]
+                dict(id=2, method="tools/list"), dict(id=3, method="tools/call", params=dict(name="vintelligence_inspect"))]
     source = io.StringIO("".join(json.dumps(dict(m, jsonrpc="2.0")) + "\n" for m in messages))
     sink = io.StringIO()
     serve(source, sink, state_path)
     hello, listing, inspect = [json.loads(line)["result"] for line in sink.getvalue().splitlines()]
     if not hello["protocolVersion"] or len(listing["tools"]) != 8 or inspect["isError"] or "status" not in json.loads(inspect["content"][0]["text"]):
         raise ValueError("MCP self-test failed")
-    return "PASS: initialize, 8 tools, spine_inspect"
+    return "PASS: initialize, 8 tools, vintelligence_inspect"
 
 
 if __name__ == "__main__":

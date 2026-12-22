@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 
 
-SPEC = "brand-spine/3.0"
+SPEC = "vintelligence/3.0"
 
 
 def _unique_object(pairs):

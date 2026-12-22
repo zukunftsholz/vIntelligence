@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Brand Spine · 余料引导分流 (residue triage). Zero dependencies.
+"""vIntelligence · 余料引导分流 (residue triage). Zero dependencies.
 
 先过门禁（核心品牌系统已确立），再将稿件余料拆分→分类→清洗→归层，
 并按盲区目录查漏。台账（residue.json）记录片段去向，brand.json 保存被引用的结构化规则。
@@ -26,10 +26,10 @@ from collections import Counter, defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 if __package__:
     from . import validate as V
-    from .spine_io import load, save
+    from .vintelligence_io import load, save
 else:
     import validate as V
-    from spine_io import load, save
+    from vintelligence_io import load, save
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -207,7 +207,7 @@ def cmd_init(a):
         if len(ft) >= 4 and cov >= 0.7:
             it["status"] = "suggest-covered"; it["note"] = f"与核心 token 重合 {cov:.0%}，疑似已覆盖"
         items.append(it)
-    L = {"$spec": "brand-spine-residue/1.0",
+    L = {"$spec": "vintelligence-residue/1.0",
          "brand": os.path.relpath(os.path.abspath(a.brand), os.path.dirname(os.path.abspath(a.output))),
          "source": a.input, "core_version": d.get("meta", {}).get("version"), "items": items, "blindspots": {}}
     try:

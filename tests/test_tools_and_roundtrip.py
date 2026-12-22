@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools import build_kit, dam, snapshot, spine, spine_mcp, triage
+from tools import build_kit, dam, snapshot, vintelligence, vintelligence_mcp, triage
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,7 +45,7 @@ class ToolsAndRoundtripTest(unittest.TestCase):
             encoding="utf-8",
         )
         out = self.work / "strip_out"
-        anchors = spine.strip_cmd(draft, out)
+        anchors = vintelligence.strip_cmd(draft, out)
         self.assertIn("#1D4ED8", anchors["hex"])
         self.assertIn("思源黑体", anchors["fonts"])
         self.assertIn("霞鹜文楷", anchors["fonts"])
@@ -53,12 +53,12 @@ class ToolsAndRoundtripTest(unittest.TestCase):
         for unit in ("1.5em", "2cm", "300dpi", "12pt"):
             self.assertIn(unit, anchors["dimensions"])
 
-    def test_spine_state_isolation_and_contract_cli(self):
+    def test_vintelligence_state_isolation_and_contract_cli(self):
         state_file = self.work / "project_a.state.json"
         out = subprocess.check_output(
             [
                 sys.executable, "-B", "-X", "utf8",
-                str(ROOT / "tools/spine.py"),
+                str(ROOT / "tools/vintelligence.py"),
                 "--format", "json",
                 "--state", str(state_file),
                 "contract", str(ROOT / "templates"), "--strict",
@@ -88,15 +88,15 @@ class ToolsAndRoundtripTest(unittest.TestCase):
     def test_snapshot_browser_env_override(self):
         fake_browser = self.work / "fake-chrome"
         fake_browser.write_text("#!/bin/sh\n", encoding="utf-8")
-        old = os.environ.get("SPINE_BROWSER")
+        old = os.environ.get("VINTELLIGENCE_BROWSER")
         try:
-            os.environ["SPINE_BROWSER"] = str(fake_browser)
+            os.environ["VINTELLIGENCE_BROWSER"] = str(fake_browser)
             self.assertEqual(snapshot.find_browser(), str(fake_browser))
         finally:
             if old is None:
-                os.environ.pop("SPINE_BROWSER", None)
+                os.environ.pop("VINTELLIGENCE_BROWSER", None)
             else:
-                os.environ["SPINE_BROWSER"] = old
+                os.environ["VINTELLIGENCE_BROWSER"] = old
 
     def test_triage_end_to_end_stateless(self):
         brand_path = self.work / "brand.json"
@@ -126,8 +126,8 @@ class ToolsAndRoundtripTest(unittest.TestCase):
         self.assertTrue((export_dir / "residue-report.md").is_file())
 
     def test_mcp_8_tools_and_contract_check(self):
-        self.assertEqual(spine_mcp.self_test(), "PASS: initialize, 8 tools, spine_inspect")
-        res = spine_mcp.call("spine_check_contract", {"edition": str(ROOT / "templates"), "strict": True})
+        self.assertEqual(vintelligence_mcp.self_test(), "PASS: initialize, 8 tools, vintelligence_inspect")
+        res = vintelligence_mcp.call("vintelligence_check_contract", {"edition": str(ROOT / "templates"), "strict": True})
         self.assertFalse(res["isError"], res)
         parsed = json.loads(res["content"][0]["text"])
         self.assertTrue(parsed["ok"])
@@ -161,7 +161,7 @@ class ToolsAndRoundtripTest(unittest.TestCase):
         good["primitive"]["color"]["brand-600"]["$value"] = "#1E40AF"
         good_p = self.work / "good.json"
         good_p.write_text(json.dumps(good), encoding="utf-8")
-        res_good = spine_mcp.call("spine_diff_tokens", {"base": str(base), "incoming": str(good_p)})
+        res_good = vintelligence_mcp.call("vintelligence_diff_tokens", {"base": str(base), "incoming": str(good_p)})
         self.assertFalse(res_good["isError"], res_good)
         payload = json.loads(res_good["content"][0]["text"])
         self.assertEqual(len(payload["changed"]), 1)
@@ -172,7 +172,7 @@ class ToolsAndRoundtripTest(unittest.TestCase):
         bare["semantic"]["brand"]["accent"]["$value"]["light"] = "#FF00FF"
         bare_p = self.work / "bare.json"
         bare_p.write_text(json.dumps(bare), encoding="utf-8")
-        res_bare = spine_mcp.call("spine_diff_tokens", {"base": str(base), "incoming": str(bare_p)})
+        res_bare = vintelligence_mcp.call("vintelligence_diff_tokens", {"base": str(base), "incoming": str(bare_p)})
         self.assertTrue(res_bare["isError"])
         self.assertTrue(any("裸色值" in e for e in json.loads(res_bare["content"][0]["text"])["errors"]))
 
@@ -181,7 +181,7 @@ class ToolsAndRoundtripTest(unittest.TestCase):
         low["primitive"]["color"]["neutral-900"]["$value"] = "#CCCCCC"
         low_p = self.work / "low.json"
         low_p.write_text(json.dumps(low), encoding="utf-8")
-        res_low = spine_mcp.call("spine_diff_tokens", {"base": str(base), "incoming": str(low_p)})
+        res_low = vintelligence_mcp.call("vintelligence_diff_tokens", {"base": str(base), "incoming": str(low_p)})
         self.assertTrue(res_low["isError"])
         self.assertTrue(any("WCAG" in e for e in json.loads(res_low["content"][0]["text"])["errors"]))
 
@@ -212,18 +212,18 @@ class ToolsAndRoundtripTest(unittest.TestCase):
 
     def test_mcp_version_utf8_and_null_arguments(self):
         import io
-        init_res = spine_mcp.respond({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+        init_res = vintelligence_mcp.respond({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
         self.assertEqual(init_res["result"]["serverInfo"]["version"], "3.0")
-        null_args = spine_mcp.respond({
+        null_args = vintelligence_mcp.respond({
             "jsonrpc": "2.0", "id": 2, "method": "tools/call",
-            "params": {"name": "spine_inspect", "arguments": None},
+            "params": {"name": "vintelligence_inspect", "arguments": None},
         })
         self.assertIn("result", null_args)
         self.assertFalse(null_args["result"]["isError"])
         sink = io.StringIO()
-        spine_mcp.serve(io.StringIO(json.dumps({
+        vintelligence_mcp.serve(io.StringIO(json.dumps({
             "jsonrpc": "2.0", "id": 3, "method": "tools/call",
-            "params": {"name": "spine_guide"},
+            "params": {"name": "vintelligence_guide"},
         }) + "\n"), sink)
         self.assertIn("品牌", sink.getvalue())
 

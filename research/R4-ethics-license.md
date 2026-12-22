@@ -1,6 +1,6 @@
 # R4 专项调研报告：伦理、授权、治理边界、生成式 AI、多语言与透明募资
 
-> 调研定位：审定 Brand Spine 在六大交叉领域的边界与规则范式。\
+> 调研定位：审定 vIntelligence 在六大交叉领域的边界与规则范式。\
 > 方法：一手原文优先，二手来源标低置信度；区分须入品牌核心（L0–L4/`architecture`）的约束、L4 外部标准引用，以及不属品牌系统的组织/工程制度。
 
 ---
@@ -8,7 +8,7 @@
 ## 1. 范围与方法
 
 ### 1.1 调研范围
-对照 Brand Spine 骨架（[01-architecture.md](../docs/01-architecture.md)、[04-total-architecture.md](../docs/04-total-architecture.md)、[05-residue-triage.md](../docs/05-residue-triage.md)）及盲区目录（[blindspots.json](../catalog/blindspots.json)），覆盖六大领域：
+对照 vIntelligence 骨架（[01-architecture.md](../docs/01-architecture.md)、[04-total-architecture.md](../docs/04-total-architecture.md)、[05-residue-triage.md](../docs/05-residue-triage.md)）及盲区目录（[blindspots.json](../catalog/blindspots.json)），覆盖六大领域：
 1. 公益传播与人物影像伦理（含技术社区活动拍摄与肖像/人格权）；
 2. 开源与内容授权体系（代码/内容/字体/Logo、CC vs 商标冲突、REUSE 3.3/SPDX）；
 3. 社区治理文件与品牌边界（Contributor Covenant 2.1/3.0、UCoC、Mozilla CPG、GitHub 社区健康文件）；
@@ -69,14 +69,14 @@
    - 品牌层须守三点：(a) **核心识别资产确权底线**——依 USCO 2025 Part 2，纯 AI 产出在美等主流法域无版权，故核心 Logo、吉祥物、主视觉禁用 AI 直接产出；(b) **纪实真实性**——公益纪实摄影禁用 AI 替代实拍；(c) **透明披露**——概念插画/对外文案用 AI 辅助时，L2 规定人眼可见标注，L4 引用 **C2PA / CAWG** 溯源标准。
 
 3. **社区治理文件（CoC / GOVERNANCE / SECURITY）为何不进品牌系统？**
-   - CoC 管人身行为与处分，`SECURITY.md` 管漏洞披露，`GOVERNANCE.md` 管投票与维护权。写入 Brand Spine 会撑破 ≤ 40 条规则预算，并混淆品牌 Steward 与社区治理/安全团队权责。
+   - CoC 管人身行为与处分，`SECURITY.md` 管漏洞披露，`GOVERNANCE.md` 管投票与维护权。写入 vIntelligence 会撑破 ≤ 40 条规则预算，并混淆品牌 Steward 与社区治理/安全团队权责。
    - 仅保留三条窄接口：L0 `refusals` 不冲突；L2 `VOI` 包容性称谓对齐 CoC；L4 `trademark` 将严重违反 CoC 或仇恨/欺诈列为撤销授权触发条件。
 
 ---
 
 ## 3. 现有文档纠偏与新增盲区条目
 
-### 3.1 对调研当时 Brand Spine 文档与 `catalog/blindspots.json` 的纠偏记录
+### 3.1 对调研当时 vIntelligence 文档与 `catalog/blindspots.json` 的纠偏记录
 
 | 位置 | 当时原文/摘要 | 风险诊断 | 建议修正 |
 |---|---|---|---|
@@ -246,7 +246,7 @@
 
 ---
 
-## 4. 可测试规则范式（12 条，符合 Brand Spine Lint 规范）
+## 4. 可测试规则范式（12 条，符合 vIntelligence Lint 规范）
 
 > 说明：均为 ≤ 40 字祈使句，不含模糊词与 UI 组件词，附第三方可判定 `test` 与示例追溯（落地时替换为项目实际 `P*` ID）。
 

@@ -6,13 +6,13 @@ import tempfile
 from pathlib import Path
 
 if __package__:
-    from .spine_io import save as manifest
+    from .vintelligence_io import save as manifest
 else:
-    from spine_io import save as manifest
+    from vintelligence_io import save as manifest
 
 
 def find_browser():
-    override = os.environ.get("SPINE_BROWSER", "").strip()
+    override = os.environ.get("VINTELLIGENCE_BROWSER", "").strip()
     if override and Path(override).is_file():
         return override
     candidates = [

@@ -1,6 +1,6 @@
 # 04 · 多实体组织架构参考
 
-> 按项目实际关系查阅，不把参考政策当授权。solo 不必补齐组织矩阵或审批流程。工作入口见 [brand-spine](../skills/brand-spine/SKILL.md)。
+> 按项目实际关系查阅，不把参考政策当授权。solo 不必补齐组织矩阵或审批流程。工作入口见 [vintelligence](../skills/vintelligence/SKILL.md)。
 
 遵循 [智能体工作架构](01-architecture.md)：任意带 Harness 的智能体都能从原件和用途开始。组织越大也不必先谈企业文化；先用作品验证设计，再按实际关系处理实体、资产、流程与生命周期。
 
@@ -8,7 +8,7 @@
 
 ```mermaid
 flowchart TD
-  subgraph ROOT["品牌系统 Brand Spine · 规则预算按组织规模"]
+  subgraph ROOT["品牌系统 vIntelligence · 规则预算按组织规模"]
     WORK["原件、使用场景与实测样张"]
     L0["L0 已确认意图（可选）"]
     L1["L1 已确认原则（可选）"]

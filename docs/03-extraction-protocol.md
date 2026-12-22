@@ -1,6 +1,6 @@
 # 03 · 蒸馏协议（Extraction Protocol）
 
-**目标**：从原件中提炼能指导下一件作品的规则。核心可以简，细节不能失去去向。以下方法按需查阅，不要求所有项目产出中间文件或 JSON。工作入口见 [brand-spine](../skills/brand-spine/SKILL.md)。
+**目标**：从原件中提炼能指导下一件作品的规则。核心可以简，细节不能失去去向。以下方法按需查阅，不要求所有项目产出中间文件或 JSON。工作入口见 [vintelligence](../skills/vintelligence/SKILL.md)。
 
 ## 0. 总流程
 

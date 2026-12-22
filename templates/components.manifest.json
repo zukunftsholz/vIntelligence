@@ -1,5 +1,5 @@
 {
-  "$spec": "brand-spine-components/1.0",
+  "$spec": "vintelligence-components/1.0",
   "$description": "Minimal Auto Layout, Variant, and semantic token bindings for lossless Figma MCP Code-to-Canvas round-trip.",
   "tokens_ref": "./tokens.dtcg.json",
   "components": [

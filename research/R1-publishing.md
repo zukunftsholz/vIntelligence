@@ -1,7 +1,7 @@
-# R1 调研报告：传统出版物规范体系在品牌系统（Brand Spine）中的架构定位与边界压力测试
+# R1 调研报告：传统出版物规范体系在品牌系统（vIntelligence）中的架构定位与边界压力测试
 
 > **调研角色**：R1（断点接手完成）\
-> **目标框架**：Brand Spine（`L0 意图 / L1 原则 / L2 要素规则 / L3 表达配方 / L4 治理` + `architecture` 实体层 + `assets` 资产层，见 [01-architecture.md](../docs/01-architecture.md)、[04-total-architecture.md](../docs/04-total-architecture.md)、[05-residue-triage.md](../docs/05-residue-triage.md)）\
+> **目标框架**：vIntelligence（`L0 意图 / L1 原则 / L2 要素规则 / L3 表达配方 / L4 治理` + `architecture` 实体层 + `assets` 资产层，见 [01-architecture.md](../docs/01-architecture.md)、[04-total-architecture.md](../docs/04-total-architecture.md)、[05-residue-triage.md](../docs/05-residue-triage.md)）\
 > **核心问题**：传统出版物（编辑/文体、中文与多文种排版、印刷/电子书生产、学术/技术引用与署名）的规范体系，在技术向与公益性组织品牌架构中应放在哪一层、如何引用而非复制，以及「品牌核心零出版规范 + L4 登记 + 媒介档案编译」假设在何处成立、何处失效。
 
 ---
@@ -105,7 +105,7 @@
 
 ### 3.1 三分判定法
 
-把一条出版/编辑/生产规则放入 Brand Spine 前，用两道测试切分三类归宿（对应 [01-architecture.md](../docs/01-architecture.md) 的 `why → L1 → L0` 追溯链及 `≤ 40 条规则 / ≤ 8 条不变量` 预算）：
+把一条出版/编辑/生产规则放入 vIntelligence 前，用两道测试切分三类归宿（对应 [01-architecture.md](../docs/01-architecture.md) 的 `why → L1 → L0` 追溯链及 `≤ 40 条规则 / ≤ 8 条不变量` 预算）：
 
 1. **品牌决策（核心 `L0–L2`）**：同时满足——(a) 去掉会损失品牌识别度或违背 L0 信念/拒绝清单；(b) **跨媒介普遍成立**（海报、官网、文档、纸书、演讲皆然）；(c) 存在其他合理但气质不同的替代方案（属价值取舍，非行业协议）。
 2. **出版/编辑/生产惯例（外部引用 `L4` + 媒介生产档案 / 下游编辑转存）**：满足任一——(a) 属国家、国际或行业通用语法、标点、引注、编目或印刷协议；(b) 换一家价值观不同的机构同样遵守；(c) 仅适用于单一文档形态或出版供应链。
@@ -184,13 +184,13 @@
 
 ---
 
-### 4.2 修正后的 Brand Spine 架构落位方案
+### 4.2 修正后的 vIntelligence 架构落位方案
 
 在保持五层骨架（`L0–L4`）与 `≤ 40 规则 / ≤ 8 不变量` 预算前提下，建议做以下四处调整：
 
 ```mermaid
 flowchart TD
-  subgraph CORE["Brand Spine 核心（保持极薄：≤40 规则 / ≤8 不变量）"]
+  subgraph CORE["vIntelligence 核心（保持极薄：≤40 规则 / ≤8 不变量）"]
     L0["L0 意图：信念 / 拒绝清单 / 个性轴"]
     L1["L1 原则"]
     L2["L2 要素规则卡（含 4 项出版反向准入闸门）\n• COL：印刷色域校核 + Lab 锚点，不锁付费专色\n• TYP：可嵌入开源许可 + 非拉丁族 + 长文衬线槽位\n• VOI/NAM：仅收跨媒介身份型语言与专名规则\n• LOGO/CMP：含物理 mm 最小尺寸与元信息容错"]
@@ -207,7 +207,7 @@ flowchart TD
     MP3["Tech Docs 档案：Diátaxis · 外部文档指南栈 · CLREQ/JLREQ · CITATION.cff"]
   end
 
-  subgraph DOWN["下游独立系统（按 docs/05 余料转存 park，不进 Brand Spine）"]
+  subgraph DOWN["下游独立系统（按 docs/05 余料转存 park，不进 vIntelligence）"]
     D1["product：UI/UX 设计系统"]
     D2["editorial（建议新增转存桶）：编辑手册 / 审校流程 / 引注细节 / 术语词库"]
     D3["ops：法务 / 印厂采购 / 发行供应链"]
@@ -225,7 +225,7 @@ flowchart TD
   MP2 -.遇核心缺口只能提 RFC.-> L4
 ```
 
-**对 Brand Spine 文档的最小增量建议**：
+**对 vIntelligence 文档的最小增量建议**：
 1. **`docs/01-architecture.md`**：在 L2 `COL`/`TYP`/`LOGO`/`CMP` 必答表补入 4 项出版准入核对；在 L4 补入 `external_standards`（有序引用栈）与 `deviations`（受控偏离表），并将 `accessibility_floor` 扩展至出版物前置约束。
 2. **`docs/04-total-architecture.md`**：将媒介生产档案纳入维度二下游编译层，明确「只编译不发明」红线。
 3. **`docs/05-residue-triage.md`**：在 `park --to product|ops` 旁增设 `--to editorial`，承接剥离出的语法、标点、引注、Diátaxis 与排版细则。

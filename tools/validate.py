@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optional Brand Spine index & contract validator. Zero dependencies (Python 3.8+).
+"""Optional vIntelligence index & contract validator. Zero dependencies (Python 3.8+).
 Usage:
   python validate.py brand.json [--strict] [--release-check] [--format json|text]
   python validate.py --contract <edition_dir> [--strict] [--format json|text]
@@ -17,12 +17,12 @@ except Exception:
 
 if __package__:
     from .contrast import HEX_RE, contrast_matrix, contrast_ratio, is_hex, rel_lum
-    from .spine_contract import DTCG_TYPES, diff_tokens, validate_contract
-    from .spine_io import SPEC, load
+    from .vintelligence_contract import DTCG_TYPES, diff_tokens, validate_contract
+    from .vintelligence_io import SPEC, load
 else:
     from contrast import HEX_RE, contrast_matrix, contrast_ratio, is_hex, rel_lum
-    from spine_contract import DTCG_TYPES, diff_tokens, validate_contract
-    from spine_io import SPEC, load
+    from vintelligence_contract import DTCG_TYPES, diff_tokens, validate_contract
+    from vintelligence_io import SPEC, load
 
 TIERS = {"invariant", "strong", "flexible"}
 DOMAINS = ["NAM", "LOGO", "COL", "TYP", "IMG", "ICO", "MOT", "SND", "VOI", "CMP"]

@@ -1,5 +1,5 @@
 ---
-spec: brand-spine/design-contract/1.0
+spec: vintelligence/design-contract/1.0
 org_scale: solo
 lifecycle_state: candidate
 tokens: ./tokens.dtcg.json

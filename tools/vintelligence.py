@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optional local instruments. Start with skills/brand-spine/SKILL.md."""
+"""Optional local instruments. Start with skills/vintelligence/SKILL.md."""
 import argparse
 import hashlib
 import json
@@ -8,15 +8,15 @@ import sys
 from pathlib import Path
 
 if __package__:
-    from . import build_kit, dam, snapshot, spine_mcp, validate
-    from .spine_io import load, load_brand, save
+    from . import build_kit, dam, snapshot, vintelligence_mcp, validate
+    from .vintelligence_io import load, load_brand, save
 else:
-    import build_kit, dam, snapshot, spine_mcp, validate
-    from spine_io import load, load_brand, save
+    import build_kit, dam, snapshot, vintelligence_mcp, validate
+    from vintelligence_io import load, load_brand, save
 
 ROOT = Path(__file__).resolve().parents[1]
-STATE = ROOT / ".spine" / "state.json"
-GUIDE = ROOT / "skills" / "brand-spine" / "SKILL.md"
+STATE = ROOT / ".vintelligence" / "state.json"
+GUIDE = ROOT / "skills" / "vintelligence" / "SKILL.md"
 
 
 def _check_state_path(args, state_path):
@@ -260,9 +260,9 @@ def main():
         elif a.cmd == "mcp":
             if not a.self_test:
                 sys.stdin.reconfigure(encoding="utf-8")
-                spine_mcp.serve(sys.stdin, sys.stdout, state_path=state_path)
+                vintelligence_mcp.serve(sys.stdin, sys.stdout, state_path=state_path)
                 return 0
-            extra["summary"] = spine_mcp.self_test(state_path)
+            extra["summary"] = vintelligence_mcp.self_test(state_path)
         elif a.cmd == "strip":
             inputs = (a.draft,)
             strip_cmd(a.draft, a.o)

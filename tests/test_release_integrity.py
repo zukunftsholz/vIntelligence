@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools import dam, spine_mcp, triage, validate
+from tools import dam, vintelligence_mcp, triage, validate
 from test_validate_and_gates import minimal_design_brand
 
 
@@ -126,7 +126,7 @@ class ReleaseIntegrityTest(unittest.TestCase):
                      '{"meta":{},"meta":{}}', '{"value":NaN}', '{"value":1e500}', '{'):
             with self.subTest(text=text):
                 self.path.write_text(text, encoding="utf-8-sig")
-                reply = spine_mcp.call("spine_validate", {"brand": str(self.path)})
+                reply = vintelligence_mcp.call("vintelligence_validate", {"brand": str(self.path)})
                 self.assertTrue(reply["isError"])
                 run = subprocess.run([sys.executable, "-B", "-X", "utf8", str(ROOT / "tools/validate.py"),
                                       str(self.path), "--format", "json"], encoding="utf-8", capture_output=True)
