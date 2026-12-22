@@ -1,21 +1,19 @@
 """Local asset inventory. Roles inferred from names are suggestions."""
 import collections
 import hashlib
-import json
 import re
 import struct
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+if __package__:
+    from .spine_io import save as manifest
+else:
+    from spine_io import save as manifest
+
 FONTS = {".woff2", ".woff", ".ttf", ".otf"}
 EXTENSIONS = FONTS | {".svg", ".png", ".jpg", ".jpeg", ".webp", ".ico", ".avif", ".pdf"}
 SVG = "http://www.w3.org/2000/svg"
-
-
-def manifest(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    return data
 
 
 def role_for(path, logos):
@@ -102,8 +100,20 @@ def scan_assets(assets_dir, brand_data=None):
     if not base.is_dir():
         raise NotADirectoryError(str(base))
     brand = brand_data or {}
-    logos = {Path(x["file"]).name: x.get("variant", "") for x in brand.get("assets", {}).get("logos", []) if x.get("file")}
-    ledger = brand.get("governance", {}).get("assets_license", {})
+    logos = {}
+    entries = brand.get("assets", {}).get("logos", [])
+    if not isinstance(entries, list):
+        raise ValueError("Expected a list in assets.logos")
+    for entry in entries:
+        if not isinstance(entry, dict) or not all(entry.get(k) is None or isinstance(entry.get(k), str) for k in ("file", "variant")):
+            raise ValueError("Expected logo objects with string file and variant fields in assets.logos")
+        if entry.get("file"):
+            logos[Path(entry["file"]).name] = entry.get("variant") or ""
+    governance = brand.get("governance")
+    ledger = governance.get("assets_license") if isinstance(governance, dict) else None
+    if not isinstance(ledger, dict):
+        ledger = {}
+    ledger = {k: v for k, v in ledger.items() if isinstance(v, str) and v.strip()}
     items, warnings = [], []
     vectors = set()
     for path in sorted(base.rglob("*")):
@@ -119,7 +129,7 @@ def scan_assets(assets_dir, brand_data=None):
                 digest.update(chunk)
         item = dict(path=rel, role=role, license_slot=slot, license=ledger.get(slot, ""),
                     bytes=path.stat().st_size, sha256=digest.hexdigest())
-        if not item["license"] or not item["license"].strip():
+        if not item["license"]:
             warnings.append(f"{rel}: missing license ({slot})")
         try:
             if ext == ".svg":

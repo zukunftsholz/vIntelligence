@@ -19,9 +19,11 @@ python -B -m unittest discover -s tests -v
 
 - `strip` 仅处理 UTF-8 文本并保留隔离副本（支持中文色值与中文字体名及印刷/Web 常见单位）；面对 PDF、图片或原生文件时先留存原件，只把文本导出交给它。`reanchor` 生成供智能体筛选的未勾选草稿，不要直接把整张提取结果抛给人。
 - `assets scan <目录> [--brand <索引>] -o <清单.json>` 统计本地图片（含 `.svg/.png/.jpg/.webp/.ico/.avif/.pdf`）与字体（`.woff2/.woff/.ttf/.otf`）；文件名推断不能决定用途，许可字段只反映索引声明。
-- [可选空索引](../templates/brand.json) 的 `$spec` 为 `brand-spine/3.0`，按**四序位（设计本身 → 附着内涵 → Web 交互栈 → 权利规章）**组织。`validate.py` 按 `lifecycle_state` 分阶段设闸：`seed`/`candidate` 阶段仅硬拦设计本身问题，不催填权利规章；`pilot`/`active` 或显式传 `--release-check` 时启动四元许可、实体与签字发布门禁。
-- `contract`（或 `validate.py --contract <交付目录>`）校验**三重友好与 Figma/Stitch MCP 双向互转契约**：核对 `tokens.dtcg.json` 的 `$type`/`{alias}`/明暗模式对称、`DESIGN.md` 的令牌引用、`tokens.css` 同步覆盖率以及可选 `components.manifest.json` 的 Auto Layout 与语义令牌绑定。
+- [可选空索引](../templates/brand.json) 使用 `brand-spine/3.0`。`seed`/`candidate` 可留空权利规章，`assets.colors[].dark_hex` 留空或 `null` 时自动忽略。`pilot`/`active` 或显式传 `--release-check` 时，按规模核对实体和签字；`governance.assets_license` 接受单段文本并给出拆分警告，使用对象时仅强制 `marks` 非空且禁套 `CC BY/CC0`，其余三槽位缺失为警告（`--strict` 下失败）。发布检查针对索引，须与 `--contract` 分开运行。
+- `triage.py gate` 另查未确认的信念与原则。`triage.py init` 只新建清单；`--force` 可跳过门禁，不能覆盖原稿或已有清单。
+- `contract`（或 `validate.py --contract <交付目录>`）按[样板](../templates/)核对 `DESIGN.md` 文件指针与令牌引用（未声明色值为警告，避免误拦反例或旧稿说明），以及可选组件清单的布局、变体及绑定（省略 `tokens_ref`、`layout` 或填写字面量尺寸时给警告，指向错误或类型不符时报错）。`tokens.css` 按默认主题和深色声明分别比对；深色支持 `prefers-color-scheme: dark`、`[data-theme="dark"]` 或 `.dark`。别名展开且数值一致时给警告，建议保留 `var(--路径)`。缺少 CSS 或覆盖不全会产生警告，`--strict` 将警告计为失败。
+- `contract` 与 `diff-tokens` 共用 DTCG 子集校验：继承类型、路径冲突、别名类型与循环、模式键不对称（非对比度令牌给警告）。颜色用 6 或 8 位 hex，语义色引用别名；尺寸支持 `px`/`rem`/`em`/`pt`/`mm`，时长支持 `ms`/`s`，可写字符串或 `{value, unit}`。存在 `semantic.ink.primary` 与 `semantic.surface.canvas` 时，两种模式均须解析为不透明色且对比度 ≥ 4.5:1。`diff-tokens` 还报告类型、说明和扩展元数据的变化；`--brand` 另验索引中声明的 `contrast_pairs`。
 - `snapshot` 仅截 HTML 首屏，支持 `--viewport WxH`（如 `1280x720` 或 `390x844` 窄屏），浏览器失败直接报错，不再合成预览图。`compare <A.html> <B.html> -o <对照.html>` 并排嵌入两份自包含作品并禁用脚本。
 - **`build` 的输入为已审阅的交付目录**（直接调用 `build_kit.py` 同理）：仅检查七个必备文件非空并原样复制全部附件到不存在的新目录，遇隐藏文件、链接、交接或隔离件即报错。存在动效文件时须显式传 `--with-motion` 且成对出现。
-- `spine.py` 支持 `--state <path>` 按项目隔离状态遥测（默认 `.spine/state.json`）；无参数运行显示工作说明；`--format json` 输出紧凑结果。`mcp` 为可选项，提供 8 个 stdio 工具（含进程内结构化 `spine_validate`、`spine_check_contract` 与 `spine_diff_tokens`），可用 `mcp --self-test` 检查接线。
+- `spine.py --state <path>` 按项目隔离状态（默认 `.spine/state.json`），路径放在输入文件和交付目录之外。`inspect` 只读。`--format json` 遥测小于 2 KB；出现 `truncated: true` 时，到状态文件查看完整诊断与差量。`mcp` 提供 8 个 stdio 工具，子进程沿用同一状态路径。`spine_validate`、`spine_check_contract` 与 `spine_diff_tokens` 直接返回完整校验结果。用 `mcp --self-test` 检查接线。
 - **Windows 环境说明**：`.codex/hooks.json` 与 `tests/test_hooks.py` 通过 `bash` 调用 `tools/codex-*.sh`。在 Windows 上运行前需安装 Git for Windows 并确保 Git Bash（如 `C:\Program Files\Git\bin`）位于 `PATH` 中且优先于未配置发行版的 `System32\bash.exe`。

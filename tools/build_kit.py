@@ -32,7 +32,8 @@ def package(source, output, with_motion=False):
     for path in sorted(src.rglob("*")):
         rel = path.relative_to(src)
         if (path.is_symlink() or src not in path.resolve().parents or path.name.startswith(".")
-                or path.name.lower().startswith(("handoff.md", "quarantined-"))):
+                or path.name.lower().startswith(("handoff.md", "quarantined-"))
+                or path.name.lower() in ("visual-anchors.json", "residue.json")):
             raise ValueError("Keep private files and links outside the public edition: " + str(rel))
         if path.is_file():
             if path.name.lower() in MOTION and (not with_motion or rel.parent != Path(".")):

@@ -19,12 +19,17 @@
   verify  LEDGER                      检查一致性与完成度（完成返回 0）
   export  LEDGER -o DIR               导出下游待办与余料报告
 """
-import argparse, contextlib, io, json, os, re, sys
+import argparse, json, os, re, sys
+from pathlib import Path
 from collections import Counter, defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import validate as V
+if __package__:
+    from . import validate as V
+    from .spine_io import load, save
+else:
+    import validate as V
+    from spine_io import load, save
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -35,14 +40,6 @@ CATALOG = os.path.join(HERE, "..", "catalog", "blindspots.json")
 OPEN_STATES = {"open", "suggest-covered", "conflict"}
 
 # ---------------------------------------------------------------- io
-def load(p):
-    with open(p, encoding="utf-8-sig") as f:
-        return json.load(f)
-
-def save(p, d):
-    with open(p, "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=2)
-
 def brand_of(L, lpath):
     bp = L["brand"]
     if not os.path.isabs(bp):
@@ -54,27 +51,17 @@ def die(msg, code=2):
 
 # ---------------------------------------------------------------- gate
 def gate_problems(path):
-    d = load(path)
-    problems = list(V.validate_brand(d, strict=False)["errors"])
-    meta = d.get("meta", {})
-    sb = meta.get("signed_by", {})
-    scale = meta.get("org_scale", "solo")
-    steward = bool(meta.get("steward"))
-    both = bool(sb.get("designer") and sb.get("brand_owner"))
-    if scale in ("solo", "club"):
-        signed = steward or bool(sb.get("designer") or sb.get("brand_owner"))
-    elif scale == "community":
-        signed = steward or both
-    else:
-        signed = both if meta.get("lifecycle_state", "candidate") == "active" else (steward or both)
-    if not signed and meta.get("lifecycle_state", "candidate") != "candidate":
-        problems.append("签字门禁未满足（meta.steward 或按组织规模要求签字）")
-    inferred = [b["id"] for b in d.get("intent", {}).get("beliefs", []) if b.get("status") == "inferred"]
-    inferred += [p["id"] for p in d.get("principles", []) if p.get("status") == "inferred"]
+    try:
+        d = load(path)
+    except (OSError, ValueError, RecursionError) as exc:
+        return [str(exc)]
+    problems = V.validate_brand(d)["errors"]
+    if problems:
+        return problems
+    inferred = [item["id"] for items in (d.get("intent", {}).get("beliefs", []), d.get("principles", []))
+                for item in items if item.get("status") == "inferred"]
     if inferred:
         problems.append("核心含未确认推断项: " + ", ".join(inferred))
-    if scale != "solo" and not d.get("architecture", {}).get("entities"):
-        problems.append("尚未声明实体架构（architecture.entities）")
     return problems
 
 def cmd_gate(a):
@@ -174,7 +161,7 @@ def classify(t):
 
 def toks(s):
     s = s.lower()
-    t = set(re.findall(r"#[0-9a-f]{6}", s))
+    t = set(V.HEX_RE.findall(s))
     t |= set(re.findall(r"[a-z][a-z0-9\-]{2,}", s))
     t |= set(re.findall(r"\d+(?:\.\d+)?", s))
     for run in re.findall(r"[\u4e00-\u9fff]+", s):
@@ -186,7 +173,7 @@ def fragments(text):
     for ln in text.splitlines():
         s = ln.strip()
         if not s: continue
-        m = re.match(r"^#+\s*(.*)", s)
+        m = re.match(r"^#{1,6}\s+(.*)", s)
         if m: heading = m.group(1); continue
         s = re.sub(r"^[-*>\s]+", "", s)
         s = re.sub(r"^\d+[\.\)]\s+", "", s)
@@ -210,7 +197,7 @@ def cmd_init(a):
     d = load(a.brand)
     core = {k: d.get(k) for k in ("intent", "principles", "identity", "architecture", "governance", "assets", "expression")}
     ctoks = toks(json.dumps(core, ensure_ascii=False))
-    text = open(a.input, encoding="utf-8-sig").read()
+    text = Path(a.input).read_text(encoding="utf-8-sig")
     items = []
     for i, (sec, frag) in enumerate(fragments(text), 1):
         ft = toks(frag)
@@ -223,7 +210,11 @@ def cmd_init(a):
     L = {"$spec": "brand-spine-residue/1.0",
          "brand": os.path.relpath(os.path.abspath(a.brand), os.path.dirname(os.path.abspath(a.output))),
          "source": a.input, "core_version": d.get("meta", {}).get("version"), "items": items, "blindspots": {}}
-    save(a.output, L)
+    try:
+        save(a.output, L, exclusive=True)
+    except FileExistsError:
+        print(f"文件已存在，请指定新的余料清单路径: {a.output}")
+        return 1
     c = Counter(i["bucket"] for i in items); s = Counter(i["status"] for i in items)
     print(f"已拆出 {len(items)} 个片段 → {a.output}")
     print("预分类:", ", ".join(f"{k} {v}" for k, v in c.most_common()))
