@@ -25,7 +25,7 @@ description: 从原件、旧稿或一句委托直接制作、修订和验收品�
 - 打开原件，不止看文件名。找出改变用法的差异：外观近似的两份标何时互换、同色是否同用途、某个字形只用于哪种语言。对照旧成品找反例，留下可复查的「来源位置 → 成立条件/例外 → 在哪件作品上看」，记在图注、旁注或交接里。冲突并列呈现，交人取舍。
 - 先做一处最难伪装的真实应用，按材料定构图、篇幅、语言、工艺与交互。用容易失败的极端条件测试，如最小印幅、最长地名或撤掉颜色。有实质取舍时再让用户比较同一内容、同一尺度的候选，并说明推荐与代价。若只换名称和色值就能套给另一个项目，重做关键页。
 - 直接编辑作品，使用原资产、真实内容和项目自身结构。细节多就补局部放大、变体谱、例外页或媒介专章；没有合适字段就保留原生格式与可定位说明。缺原件时标明缺口，保留真实字库与比例；新设计可原创，须写明与现行规范的区别。
-- 从可复现的作品提炼少量规则：何时用、做什么、如何判对错、依据在哪里。原件、样张或实测可直接作为规则依据，L0/L1 可空。L2 品牌识别与资产只收品牌本身，UI 组件与状态色归序位 3，媒介配方留 L3，权利与治理留序位 4（`pilot/active` 发布前冻结四元许可：商标政策、内容 CC+TASL、字体 SPDX、代码令牌 OSI；受限主标不套 CC BY 或 CC0）。
+- 从可复现的作品提炼少量规则：何时用、做什么、如何判对错、依据在哪里。原件、样张或实测可直接作为规则依据，L0/L1 可空。L2 品牌识别与资产只收品牌本身，UI 组件与状态色归序位 3，媒介配方留 L3，权利与治理留序位 4（`pilot/active` 发布前冻结四元许可：商标政策、内容 CC+TASL、字体 SPDX、代码令牌 OSI；受限主标不套 CC BY 或 CC0）。需要新选开源外部字体时，优先用 `python tools/vintelligence.py fonts --pairings` 或 `--script/--role` 检索 `catalog/open-fonts.json` 打破 Inter/Noto 坍缩；对目录外字体按 T0–T3 信任分级与四重防洗白准则执行，落盘后用 `fonts --check <文件>` / `assets scan` 检出二进制商业字厂残留，遇疑似彻底洗白的改名套壳时用 `compare-fonts <嫌疑字> <疑似母本>` 做分层抽样几何轮廓比对。
 
 ## 2. Web 交互栈与四重不偏离（序位 3）
 
@@ -51,7 +51,7 @@ description: 从原件、旧稿或一句委托直接制作、修订和验收品�
 1. `deck-specimen.html`（16:9 静态页，按实际观看距离检查）与 `publication-specimen.html`（模拟出版，CSS `@page` A4、3 mm 出血、裁切角标，正文目标 K100，按用途核算 ISSN 与条码留区）。两者均脱离悬停、背光与动效，并注明浏览器预览不代表分色或印刷终检。
 2. `brand-book.html`（读者能据此完成未示范任务；验证浅色、深色、`forced-colors`、窄屏和键盘操作）及三重友好交换面：
    - `tokens.dtcg.json`（唯一数值正本：W3C DTCG 语法、原始/语义 `{alias}` 分层、Light/Dark 模式键与 Figma 变量元数据）；
-   - `DESIGN.md`（兼容 Stitch 开源规范的语义契约：YAML frontmatter 指针、Web 交互栈、反 Slop 拒绝清单与例外，控制在 500 行内，不重复硬编码数值）；
+   - `DESIGN.md`（面向 Stitch 类 Agent 的语义契约：YAML frontmatter 指针、Web 交互栈、反 Slop 拒绝清单与例外，控制在 500 行内；不内嵌 Stitch 令牌 schema，数值正本以 `tokens.dtcg.json` 为准，需原生 Stitch 格式时由令牌导出）；
    - `tokens.css`、`docs-theme-starter.css`，以及按需提供的 `components.manifest.json`（描述 Auto Layout 盒模型、Variant 轴与语义令牌绑定，便于 Figma MCP 写回原生可编辑组件）。
    - 双向互转保护：DTCG 路径 `a.b.c` ↔ CSS `--a-b-c` ↔ Figma Variable `a/b/c` 命名同构；人类在 Figma 或 Stitch 修订后，仅差量回流可互转层并重跑对比度与 `vintelligence.py diff-tokens` / `contract` 校验，平台专有规则与权利规章保持只读。
 3. 仅明确要求动效（`--with-motion`）时才增加 `motion-specimen.html` 与 `motion.tokens.css`，并验证 `prefers-reduced-motion: reduce` 直接显示静态终帧。

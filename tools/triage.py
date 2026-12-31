@@ -38,13 +38,114 @@ except Exception:
 
 CATALOG = os.path.join(HERE, "..", "catalog", "blindspots.json")
 OPEN_STATES = {"open", "suggest-covered", "conflict"}
+VALID_ITEM_STATES = {"open", "suggest-covered", "conflict", "placed", "parked", "dropped", "covered", "split"}
+VALID_BS_STATES = {"open", "answered", "na", "deferred"}
 
 # ---------------------------------------------------------------- io
+def _is_str_list(value):
+    return isinstance(value, list) and all(isinstance(x, str) for x in value)
+
+def load_ledger(lpath):
+    try:
+        L = load(lpath)
+    except (OSError, ValueError) as exc:
+        die(f"无法读取台账 {lpath}: {exc}")
+    if not isinstance(L, dict):
+        die(f"台账结构非法（{lpath}）：根对象须为 JSON object")
+    if not isinstance(L.get("brand"), str) or not L["brand"].strip():
+        die(f"台账结构非法（{lpath}）：缺少有效的 brand 路径")
+    items = L.get("items")
+    if not isinstance(items, list):
+        die(f"台账结构非法（{lpath}）：items 须为对象数组")
+    for idx, i in enumerate(items):
+        if not isinstance(i, dict):
+            die(f"台账结构非法（{lpath}）：items[{idx}] 须为对象")
+        for req_key in ("id", "status", "text", "section", "bucket"):
+            if not isinstance(i.get(req_key), str):
+                die(f"台账结构非法（{lpath}）：items[{idx}] 缺少字符串字段 {req_key}")
+        if not i["id"].strip():
+            die(f"台账结构非法（{lpath}）：items[{idx}] 的 id 不能为空")
+        if "refs" in i and not _is_str_list(i["refs"]):
+            die(f"台账结构非法（{lpath}）：items[{idx}] 的 refs 须为字符串数组")
+        for opt_key in ("note", "cleaned", "park_to", "drop_why"):
+            if opt_key in i and i[opt_key] is not None and not isinstance(i[opt_key], str):
+                die(f"台账结构非法（{lpath}）：items[{idx}] 的 {opt_key} 须为字符串")
+    blindspots = L.get("blindspots")
+    if not isinstance(blindspots, dict):
+        die(f"台账结构非法（{lpath}）：blindspots 须为对象映射")
+    for k, v in blindspots.items():
+        if not isinstance(v, dict) or not isinstance(v.get("status"), str):
+            die(f"台账结构非法（{lpath}）：blindspots[{k}] 须为包含字符串 status 的对象")
+        if "refs" in v and not _is_str_list(v["refs"]):
+            die(f"台账结构非法（{lpath}）：blindspots[{k}] 的 refs 须为字符串数组")
+        for opt_key in ("note", "owner"):
+            if opt_key in v and v[opt_key] is not None and not isinstance(v[opt_key], str):
+                die(f"台账结构非法（{lpath}）：blindspots[{k}] 的 {opt_key} 须为字符串")
+    return L
+
+def _validate_brand_shape(d, bp):
+    if not isinstance(d, dict):
+        die(f"brand.json 结构非法 ({bp}): 根对象须为 JSON object")
+    if "meta" in d:
+        meta = d["meta"]
+        if not isinstance(meta, dict):
+            die(f"brand.json 结构非法 ({bp}): meta 须为对象")
+        org_scale = meta.get("org_scale")
+        if org_scale is not None and (not isinstance(org_scale, str) or org_scale not in V.RULE_BUDGETS):
+            die(f"brand.json 结构非法 ({bp}): meta.org_scale 非法（{org_scale}，允许：{'|'.join(V.RULE_BUDGETS)}）")
+        prof = meta.get("profile")
+        if prof is not None and (not isinstance(prof, str) or prof not in V.PROFILES):
+            die(f"brand.json 结构非法 ({bp}): meta.profile 非法（{prof}，允许：{'|'.join(V.PROFILES)}）")
+    for obj_key in ("architecture", "identity", "intent", "governance", "assets", "web_interaction", "foundations"):
+        if obj_key in d and d[obj_key] is not None and not isinstance(d[obj_key], dict):
+            die(f"brand.json 结构非法 ({bp}): {obj_key} 须为对象")
+    for list_key in ("principles", "expression", "media_profiles"):
+        if list_key in d and d[list_key] is not None:
+            lst = d[list_key]
+            if not isinstance(lst, list) or not all(isinstance(item, dict) for item in lst):
+                die(f"brand.json 结构非法 ({bp}): {list_key} 须为对象数组")
+    if isinstance(d.get("architecture"), dict):
+        arch = d["architecture"]
+        for sub_list in ("entities", "lifecycle"):
+            if sub_list in arch and arch[sub_list] is not None:
+                items = arch[sub_list]
+                if not isinstance(items, list) or not all(isinstance(e, dict) for e in items):
+                    die(f"brand.json 结构非法 ({bp}): architecture.{sub_list} 须为对象数组")
+        if "processes" in arch and arch["processes"] is not None and not isinstance(arch["processes"], dict):
+            die(f"brand.json 结构非法 ({bp}): architecture.processes 须为对象")
+    if isinstance(d.get("identity"), dict):
+        for dom, lst in d["identity"].items():
+            if not isinstance(lst, list) or not all(isinstance(r, dict) for r in lst):
+                die(f"brand.json 结构非法 ({bp}): identity.{dom} 须为对象数组")
+    if isinstance(d.get("intent"), dict):
+        it = d["intent"]
+        for sub_list in ("beliefs", "refusals", "audiences"):
+            if sub_list in it and it[sub_list] is not None and not isinstance(it[sub_list], list):
+                die(f"brand.json 结构非法 ({bp}): intent.{sub_list} 须为数组")
+        if "differentiator" in it and it["differentiator"] is not None and not isinstance(it["differentiator"], dict):
+            die(f"brand.json 结构非法 ({bp}): intent.differentiator 须为对象")
+    if isinstance(d.get("governance"), dict):
+        es = d["governance"].get("external_standards")
+        if es is not None and (not isinstance(es, list) or not all(isinstance(x, dict) for x in es)):
+            die(f"brand.json 结构非法 ({bp}): governance.external_standards 须为对象数组")
+    if isinstance(d.get("assets"), dict):
+        assets_d = d["assets"]
+        for sub_list in ("colors", "typefaces", "logos"):
+            if sub_list in assets_d and assets_d[sub_list] is not None:
+                items = assets_d[sub_list]
+                if not isinstance(items, list) or not all(isinstance(x, dict) for x in items):
+                    die(f"brand.json 结构非法 ({bp}): assets.{sub_list} 须为对象数组")
+
 def brand_of(L, lpath):
     bp = L["brand"]
     if not os.path.isabs(bp):
         bp = os.path.join(os.path.dirname(os.path.abspath(lpath)), bp)
-    return bp, load(bp)
+    try:
+        d = load(bp)
+    except (OSError, ValueError) as exc:
+        die(f"无法读取 brand.json ({bp}): {exc}")
+    _validate_brand_shape(d, bp)
+    return bp, d
 
 def die(msg, code=2):
     print("ERROR", msg, file=sys.stderr); sys.exit(code)
@@ -77,25 +178,32 @@ def cmd_gate(a):
 # ---------------------------------------------------------------- ref index
 def ref_index(d):
     idx = {}
-    for dom, lst in d.get("identity", {}).items():
-        for r in lst: idx[r["id"]] = "L2"
-    for p in d.get("principles", []): idx[p["id"]] = "L1"
-    it = d.get("intent", {})
+    for dom, lst in (d.get("identity") or {}).items():
+        for r in lst:
+            if r.get("id"): idx[r["id"]] = "L2"
+    for p in (d.get("principles") or []):
+        if p.get("id"): idx[p["id"]] = "L1"
+    it = d.get("intent") or {}
     for k in ("beliefs", "refusals", "audiences"):
-        for x in it.get(k, []): idx[x["id"]] = "L0"
-    if it.get("differentiator", {}).get("test"): idx["intent.differentiator"] = "L0"
-    for x in d.get("expression", []): idx[x["id"]] = "L3"
-    for mp in d.get("media_profiles", []): idx[mp["id"]] = "PROFILE"
-    for wk, wv in d.get("web_interaction", {}).items():
+        for x in (it.get(k) or []):
+            if isinstance(x, dict) and x.get("id"): idx[x["id"]] = "L0"
+    if (it.get("differentiator") or {}).get("test"): idx["intent.differentiator"] = "L0"
+    for x in (d.get("expression") or []):
+        if x.get("id"): idx[x["id"]] = "L3"
+    for mp in (d.get("media_profiles") or []):
+        if mp.get("id"): idx[mp["id"]] = "PROFILE"
+    for wk, wv in (d.get("web_interaction") or {}).items():
         if wv: idx["web_interaction." + wk] = "WEB"
-    for fk, fv in d.get("foundations", {}).items():
+    for fk, fv in (d.get("foundations") or {}).items():
         if fv: idx["foundations." + fk] = "FOUNDATION"
-    ar = d.get("architecture", {})
-    for e in ar.get("entities", []): idx[e["id"]] = "ARCH"
-    for s in ar.get("lifecycle", []): idx["lifecycle." + s["stage"]] = "ARCH"
-    for k, v in ar.get("processes", {}).items():
+    ar = d.get("architecture") or {}
+    for e in (ar.get("entities") or []):
+        if e.get("id"): idx[e["id"]] = "ARCH"
+    for s in (ar.get("lifecycle") or []):
+        if s.get("stage"): idx["lifecycle." + s["stage"]] = "ARCH"
+    for k, v in (ar.get("processes") or {}).items():
         if v: idx["processes." + k] = "ARCH"
-    for k, v in d.get("governance", {}).items():
+    for k, v in (d.get("governance") or {}).items():
         if v: idx["governance." + k] = "L4"
         if k == "assets_license" and isinstance(v, dict):
             for sk, sv in v.items():
@@ -103,11 +211,12 @@ def ref_index(d):
         if k == "external_standards" and isinstance(v, list):
             for es in v:
                 if es.get("domain"): idx["governance.external_standards." + es["domain"]] = "L4"
-    for c in d.get("assets", {}).get("colors", []):
+    assets_d = d.get("assets") or {}
+    for c in (assets_d.get("colors") or []):
         if c.get("name"): idx["assets.colors." + c["name"]] = "ASSET"
-    for t in d.get("assets", {}).get("typefaces", []):
+    for t in (assets_d.get("typefaces") or []):
         if t.get("name"): idx["assets.typefaces." + t["name"]] = "ASSET"
-    for g in d.get("assets", {}).get("logos", []):
+    for g in (assets_d.get("logos") or []):
         if g.get("file"): idx["assets.logos." + g["file"]] = "ASSET"
     return idx
 
@@ -194,7 +303,11 @@ def cmd_init(a):
         print("门禁未通过，拒绝开始余料分流（--force 可跳过，不推荐）:")
         for p in ps: print("  ✗", p)
         return 1
-    d = load(a.brand)
+    try:
+        d = load(a.brand)
+    except (OSError, ValueError) as exc:
+        die(f"无法读取 brand.json ({a.brand}): {exc}")
+    _validate_brand_shape(d, a.brand)
     core = {k: d.get(k) for k in ("intent", "principles", "identity", "architecture", "governance", "assets", "expression")}
     ctoks = toks(json.dumps(core, ensure_ascii=False))
     text = Path(a.input).read_text(encoding="utf-8-sig")
@@ -226,7 +339,11 @@ def cmd_init(a):
 def applicable_blindspots(d, L):
     cat = load(CATALOG)
     rels = {e.get("relation") for e in d.get("architecture", {}).get("entities", [])}
-    prof = d.get("meta", {}).get("profile", "community")
+    prof = d.get("meta", {}).get("profile")
+    if prof is None:
+        prof = "community"
+    elif not isinstance(prof, str) or prof not in V.PROFILES:
+        die(f"brand.json meta.profile 非法（{prof}，允许：{'|'.join(V.PROFILES)}）")
     scale_order = {"solo": 0, "club": 1, "community": 2, "org": 3}
     scale = d.get("meta", {}).get("org_scale", "solo")
     current_scale = scale_order.get(scale, 0)
@@ -245,7 +362,7 @@ def bs_state(L, bid):
     return L["blindspots"].get(bid, {"status": "open"})["status"]
 
 def cmd_status(a):
-    L = load(a.ledger); bp, d = brand_of(L, a.ledger)
+    L = load_ledger(a.ledger); bp, d = brand_of(L, a.ledger)
     its = L["items"]; c = Counter(i["status"] for i in its)
     live = [i for i in its if i["status"] != "split"]
     done = sum(v for k, v in c.items() if k in ("placed", "parked", "dropped", "covered"))
@@ -266,7 +383,7 @@ def cmd_status(a):
     lay = Counter()
     for i in its:
         if i["status"] == "placed":
-            for r in i["refs"]: lay[ref_index(d).get(r, "?")] += 1
+            for r in i.get("refs", []): lay[ref_index(d).get(r, "?")] += 1
     if lay: print("归层分布: " + " ".join(f"{k} {v}" for k, v in lay.items()))
     return 0
 
@@ -285,11 +402,11 @@ QUESTIONS = {
 }
 
 def cmd_next(a):
-    L = load(a.ledger)
+    L = load_ledger(a.ledger)
     sc = [i for i in L["items"] if i["status"] == "suggest-covered"]
     if sc and not a.bucket:
         print(f"有 {len(sc)} 条疑似已覆盖，先集中确认:")
-        for i in sc[:10]: print(f"  [{i['id']}] {i['text']}   ({i['note']})")
+        for i in sc[:10]: print(f"  [{i['id']}] {i['text']}   ({i.get('note') or ''})")
         print("→ triage.py confirm LEDGER --all   或指定 ID；误判项用 reopen 重新分流\n")
     pri = {"BRAND": 0, "EDITORIAL": 1, "INTENT": 2, "OTHER": 3, "UNSORTED": 4, "UI": 5, "NOISE": 6}
     todo = [i for i in L["items"] if i["status"] in ("open", "conflict") and (not a.bucket or i["bucket"] == a.bucket)]
@@ -300,25 +417,28 @@ def cmd_next(a):
     for i in todo[:a.n]:
         print(f"[{i['id']}] §{i['section']}  · 预分类 {i['bucket']}" + ("  · ⚠冲突" if i["status"] == "conflict" else ""))
         print(f"  原文: {i['text']}")
-        print(f"  建议: {HINTS[i['bucket']]}")
-        for q in QUESTIONS[i["bucket"]]: print(f"    ? {q}")
+        print(f"  建议: {HINTS.get(i['bucket'], HINTS['UNSORTED'])}")
+        for q in QUESTIONS.get(i["bucket"], QUESTIONS["UNSORTED"]): print(f"    ? {q}")
         print("  动作: place --ref | park --to product|editorial|ops | drop --why | split | conflict\n")
     return 0
 
 def find(L, iid):
-    for i in L["items"]:
-        if i["id"] == iid: return i
-    die(f"找不到片段 {iid}")
+    matches = [i for i in L["items"] if i.get("id") == iid]
+    if not matches:
+        die(f"找不到片段 {iid}")
+    if len(matches) > 1:
+        die(f"台账存在重复片段 ID: {iid}")
+    return matches[0]
 
 def cmd_confirm(a):
-    L = load(a.ledger); n = 0
+    L = load_ledger(a.ledger); n = 0
     for i in L["items"]:
         if i["status"] == "suggest-covered" and (a.all or i["id"] in a.ids):
             i["status"] = "covered"; n += 1
     save(a.ledger, L); print(f"已确认 {n} 条为已覆盖"); return 0
 
 def cmd_reopen(a):
-    L = load(a.ledger)
+    L = load_ledger(a.ledger)
     for iid in a.ids:
         i = find(L, iid); i["status"] = "open"; i["refs"] = []
     save(a.ledger, L); print("已重新打开", ", ".join(a.ids)); return 0
@@ -335,10 +455,20 @@ def _split_suffix(index):
     return "".join(reversed(chars))
 
 def cmd_split(a):
-    L = load(a.ledger); p = find(L, a.id)
+    L = load_ledger(a.ledger); p = find(L, a.id)
+    if p["status"] == "split":
+        die(f"片段 {p['id']} 已拆分，不能重复拆分")
+    existing_ids = {i.get("id") for i in L["items"]}
     kids = []
-    for n, t in enumerate(a.texts):
-        kid = {"id": f"{p['id']}{_split_suffix(n)}", "section": p["section"], "text": t, "bucket": classify(t),
+    idx = 0
+    for t in a.texts:
+        while True:
+            cid = f"{p['id']}{_split_suffix(idx)}"
+            idx += 1
+            if cid not in existing_ids:
+                existing_ids.add(cid)
+                break
+        kid = {"id": cid, "section": p["section"], "text": t, "bucket": classify(t),
                "status": "open", "refs": [], "note": f"拆自 {p['id']}"}
         kids.append(kid)
     p["status"] = "split"; p["note"] = "已拆为 " + ",".join(k["id"] for k in kids)
@@ -347,7 +477,7 @@ def cmd_split(a):
     return 0
 
 def cmd_place(a):
-    L = load(a.ledger); bp, d = brand_of(L, a.ledger); idx = ref_index(d)
+    L = load_ledger(a.ledger); bp, d = brand_of(L, a.ledger); idx = ref_index(d)
     i = find(L, a.id); refs = [r.strip() for r in a.ref.split(",") if r.strip()]
     bad = [r for r in refs if r not in idx]
     if bad: die("以下 REF 在 brand.json 中不存在，请先写入再登记: " + ", ".join(bad))
@@ -366,7 +496,7 @@ def pick(L, a):
     return [find(L, x) for x in a.ids]
 
 def cmd_park(a):
-    L = load(a.ledger)
+    L = load_ledger(a.ledger)
     if a.bucket == "UI" and not a.signals_checked:
         die("批量转存 UI 前须先完成信号检查（是否也在非界面物件中成立），确认后加 --signals-checked")
     its = pick(L, a)
@@ -375,7 +505,7 @@ def cmd_park(a):
     save(a.ledger, L); print(f"已转存 {len(its)} 条 → downstream-{a.to}"); return 0
 
 def cmd_drop(a):
-    L = load(a.ledger); its = pick(L, a)
+    L = load_ledger(a.ledger); its = pick(L, a)
     for i in its:
         i["status"] = "dropped"; i["drop_why"] = a.why
     save(a.ledger, L)
@@ -385,14 +515,14 @@ def cmd_drop(a):
     return 0
 
 def cmd_conflict(a):
-    L = load(a.ledger); i = find(L, a.id)
+    L = load_ledger(a.ledger); i = find(L, a.id)
     i["status"] = "conflict"; i["note"] = f"与 {a.with_} 冲突: {a.note}"
     save(a.ledger, L); print("已标记冲突，交品牌方裁决（不由工具或代理裁决）"); return 0
 
 DESIGN_AREAS = {"L0", "NAM", "LOGO", "COL", "TYP", "IMG", "VOI", "CMP", "MOT", "SND", "PUB", "DIG"}
 
 def cmd_blind(a):
-    L = load(a.ledger); bp, d = brand_of(L, a.ledger)
+    L = load_ledger(a.ledger); bp, d = brand_of(L, a.ledger)
     scope = getattr(a, "scope", "design")
     def in_scope(b):
         if a.area: return b["area"] == a.area
@@ -415,7 +545,7 @@ def cmd_blind(a):
     return 0
 
 def cmd_answer(a):
-    L = load(a.ledger); bp, d = brand_of(L, a.ledger); idx = ref_index(d)
+    L = load_ledger(a.ledger); bp, d = brand_of(L, a.ledger); idx = ref_index(d)
     ids = {b["id"] for b in load(CATALOG)["items"]}
     if a.bs not in ids: die("未知盲区 ID " + a.bs)
     if a.placed:
@@ -432,15 +562,24 @@ def cmd_answer(a):
     save(a.ledger, L); print(a.bs, "→", L["blindspots"][a.bs]["status"]); return 0
 
 def cmd_verify(a):
-    L = load(a.ledger); bp, d = brand_of(L, a.ledger); idx = ref_index(d)
+    L = load_ledger(a.ledger); bp, d = brand_of(L, a.ledger); idx = ref_index(d)
     errs, warns = [], []
+    seen_ids = set()
     for i in L["items"]:
+        iid = i["id"]
+        if iid in seen_ids:
+            errs.append(f"{iid}: 台账存在重复片段 ID")
+        seen_ids.add(iid)
+        if i["status"] not in VALID_ITEM_STATES:
+            errs.append(f"{iid}: 未知片段状态 {i['status']}")
         if i["status"] == "placed":
-            if not i["refs"]: errs.append(f"{i['id']}: placed 但缺少 REF")
-            for r in i["refs"]:
-                if r not in idx: errs.append(f"{i['id']}: REF {r} 不在 brand.json")
-        if i["status"] == "parked" and i.get("park_to") not in ("product", "editorial", "ops"): errs.append(f"{i['id']}: parked 缺少去向")
+            if not i.get("refs"): errs.append(f"{iid}: placed 但缺少 REF")
+            for r in i.get("refs", []):
+                if r not in idx: errs.append(f"{iid}: REF {r} 不在 brand.json")
+        if i["status"] == "parked" and i.get("park_to") not in ("product", "editorial", "ops"): errs.append(f"{iid}: parked 缺少去向")
     for k, v in L["blindspots"].items():
+        if v.get("status") not in VALID_BS_STATES:
+            errs.append(f"{k}: 未知盲区状态 {v.get('status')}")
         for r in v.get("refs", []):
             if r not in idx: errs.append(f"{k}: REF {r} 不在 brand.json")
     openi = [i for i in L["items"] if i["status"] in OPEN_STATES]
@@ -450,17 +589,17 @@ def cmd_verify(a):
     placed = [i for i in L["items"] if i["status"] == "placed"]
     if placed and d.get("meta", {}).get("version") == L.get("core_version"):
         warns.append("已有归层内容但 brand.json 版本号未变，请升版本（minor/major）")
-    if any(idx.get(r) in ("L0", "L1") for i in placed for r in i["refs"]):
+    if any(idx.get(r) in ("L0", "L1") for i in placed for r in i.get("refs", [])):
         warns.append("有内容触及 L0/L1：改动已签内容须按规模与阶段复签")
     for m in errs: print("ERROR  ", m)
     for m in warns: print("WARN   ", m)
-    print(f"未完成片段 {len(openi)} · 待核盲区 {len(live)} · 搁置盲区 {sum(1 for v in L['blindspots'].values() if v['status'] == 'deferred')}")
+    print(f"未完成片段 {len(openi)} · 待核盲区 {len(live)} · 搁置盲区 {sum(1 for v in L['blindspots'].values() if v.get('status') == 'deferred')}")
     ok = not errs and not openi and not live
     print("DONE" if ok else "NOT DONE")
     return 0 if ok else 1
 
 def cmd_export(a):
-    L = load(a.ledger); bp, d = brand_of(L, a.ledger); idx = ref_index(d)
+    L = load_ledger(a.ledger); bp, d = brand_of(L, a.ledger); idx = ref_index(d)
     os.makedirs(a.output, exist_ok=True)
     for kind, title, note in (
         ("product", "产品设计系统待办（UI/UX，非品牌）", "品牌仅通过 `exports_to_product`（hard/advisory）单向供给，反向不回流。"),
@@ -482,7 +621,7 @@ def cmd_export(a):
         by = defaultdict(list)
         for i in L["items"]:
             if i["status"] == "placed":
-                for r in i["refs"]: by[(idx.get(r, "?"), r)].append(i)
+                for r in i.get("refs", []): by[(idx.get(r, "?"), r)].append(i)
         for (lay, r), its in sorted(by.items()):
             f.write(f"- **{lay} · {r}** ← " + "; ".join(f"{i['id']} {i.get('cleaned') or i['text'][:30]}" for i in its) + "\n")
         f.write("\n## 3. 丢弃（按原因）\n")
@@ -493,12 +632,19 @@ def cmd_export(a):
             f.write(f"- {k}: {len(v)} 条，例:" + "；".join(x["text"][:24] for x in v[:3]) + "\n")
         f.write("\n## 4. 冲突（待品牌方裁决）\n")
         for i in L["items"]:
-            if i["status"] == "conflict": f.write(f"- {i['id']} {i['text']} —— {i['note']}\n")
+            if i["status"] == "conflict": f.write(f"- {i['id']} {i['text']} —— {i.get('note') or ''}\n")
         f.write("\n## 5. 内部核对结果\n| ID | 域 | 问题 | 结果 |\n|---|---|---|---|\n")
         for b in applicable_blindspots(d, L):
             s = L["blindspots"].get(b["id"], {"status": "open"})
-            res = {"answered": "已补入 " + ",".join(s.get("refs", [])), "na": "不适用:" + s.get("note", ""),
-                   "deferred": "搁置，负责人 " + s.get("owner", ""), "open": "**未问**"}[s["status"]]
+            status_map = {
+                "answered": "已补入 " + ",".join(s.get("refs", [])),
+                "na": "不适用:" + (s.get("note") or ""),
+                "deferred": "搁置，负责人 " + (s.get("owner") or ""),
+                "open": "**未问**",
+            }
+            if s["status"] not in status_map:
+                die(f"台账结构非法（{a.ledger}）：盲区 {b['id']} 存在未知状态 {s['status']}")
+            res = status_map[s["status"]]
             f.write(f"| {b['id']} | {b['area']} | {b['q']} | {res} |\n")
     print("已输出到", a.output); return 0
 

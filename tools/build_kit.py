@@ -39,6 +39,11 @@ def package(source, output, with_motion=False):
             if path.name.lower() in MOTION and (not with_motion or rel.parent != Path(".")):
                 raise ValueError("Motion files require --with-motion and must be paired at the edition root")
             files.append(rel)
+    for rel in files:
+        try:
+            rel.as_posix().encode("utf-8")
+        except UnicodeEncodeError:
+            raise ValueError("Delivery file name is not valid UTF-8: " + ascii(rel.as_posix()))
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as temp:
         stage = Path(temp) / "edition"

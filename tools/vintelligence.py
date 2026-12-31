@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -17,6 +18,18 @@ else:
 ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / ".vintelligence" / "state.json"
 GUIDE = ROOT / "skills" / "vintelligence" / "SKILL.md"
+
+
+def _invalid_state_path(state_path):
+    """Reject a --state that can never be written: dangling symlink, non-file, or non-directory parent."""
+    if state_path.is_symlink() and not state_path.exists():
+        return True
+    if os.path.lexists(state_path) and not state_path.is_file():
+        return True
+    parent = state_path.parent
+    while not os.path.lexists(parent) and parent != parent.parent:
+        parent = parent.parent
+    return not parent.is_dir()
 
 
 def _check_state_path(args, state_path):
@@ -70,7 +83,7 @@ def strip_cmd(src, out):
         raise ValueError("Use a fresh directory for draft isolation")
     text = Path(src).read_text(encoding="utf-8-sig")
     fonts = re.findall(
-        r"(?:\bfont(?:-family)?\b|\btypeface\b|字体|正文)\s*(?:[:：]|使用)\s*"
+        r"(?:(?:\bfont(?:-family)?\b|\btypeface\b|字体)\s*(?:[:：]|使用(?!了))|正文\s*使用(?!了))\s*"
         r"['\"「『]?([\u4e00-\u9fffA-Za-z][\u4e00-\u9fffA-Za-z0-9 ._-]*)",
         text, re.I,
     )
@@ -113,6 +126,12 @@ def _telemetry(result):
         return json.dumps(data, separators=(",", ":"), ensure_ascii=False)
 
     compact = {k: v for k, v in result.items() if k not in ("swatches", "contrast_matrix")}
+    for key in ("status", "stage"):
+        value = compact.get(key)
+        if isinstance(value, str) and len(value) > 32:
+            compact[key] = value[:32]
+        elif value is not None and not isinstance(value, (str, int, float, bool)):
+            compact[key] = str(value)[:32]
     text = encode(compact)
     if len(text.encode("utf-8")) < 2046:
         return text
@@ -173,6 +192,317 @@ def _hoist_global_flags(raw):
     return hoisted + rest
 
 
+_STYLE_SUFFIX_RE = re.compile(
+    r"(?:regular|bold|italic|oblique|light|extralight|ultralight|thin|medium|semibold|demibold|extrabold|ultrabold|black|heavy|book|variable|vf|roman|condensed|narrow|expanded)+$",
+    re.I,
+)
+
+
+def _norm_font_key(name):
+    return re.sub(r"[\s_\-]+", "", str(name or "")).lower()
+
+
+def _lookup_catalog_entry(names, index, allow_prefix=False):
+    for raw in names:
+        nk = _norm_font_key(raw)
+        if not nk:
+            continue
+        if nk in index:
+            return index[nk]
+        stripped = _STYLE_SUFFIX_RE.sub("", nk)
+        if stripped and stripped in index:
+            return index[stripped]
+        if allow_prefix:
+            for key, item in index.items():
+                min_len = 3 if any("\u4e00" <= ch <= "\u9fff" for ch in key) else 6
+                if len(key) >= min_len and nk.startswith(key):
+                    return item
+    return None
+
+
+def _suggest_open_fonts(target, catalog_fonts):
+    has_cjk = any("\u4e00" <= ch <= "\u9fff" for ch in target)
+    want_role = None
+    if "文楷" in target or "楷" in target:
+        want_role = "cjk-kai"
+    elif "仿宋" in target:
+        want_role = "cjk-fangsong"
+    elif "宋" in target or "明朝" in target or "明體" in target:
+        want_role = "cjk-serif"
+    elif "黑" in target:
+        want_role = "cjk-sans"
+    elif "像素" in target or "pixel" in target.lower():
+        want_role = "cjk-pixel" if has_cjk else "display"
+    elif "mono" in target.lower() or "code" in target.lower() or "等宽" in target:
+        want_role = "cjk-mono" if has_cjk else "mono"
+    if want_role:
+        hits = [f["family"] for f in catalog_fonts if f.get("role") == want_role]
+        if hits:
+            return hits[:4]
+    if has_cjk:
+        return [f["family"] for f in catalog_fonts if str(f.get("role", "")).startswith("cjk-")][:4]
+    return []
+
+
+def _emit_bounded_json(payload, list_key=None):
+    def encode(obj):
+        return json.dumps(obj, separators=(",", ":"), ensure_ascii=False)
+
+    data = dict(payload)
+    text = encode(data)
+    if len(text.encode("utf-8")) < 2046:
+        print(text)
+        return
+    if list_key and isinstance(data.get(list_key), list):
+        items = list(data[list_key])
+        while items:
+            items.pop()
+            data[list_key] = items
+            data["returned"] = len(items)
+            data["truncated"] = True
+            text = encode(data)
+            if len(text.encode("utf-8")) < 2046:
+                print(text)
+                return
+    compact = {k: v for k, v in data.items() if k != list_key}
+    compact["truncated"] = True
+    for key in ("errors", "warnings"):
+        if key in compact and isinstance(compact[key], list):
+            compact[key[:-1] + "_count"] = len(compact[key])
+            compact[key] = [str(v)[:96] for v in compact[key][:1]]
+    text = encode(compact)
+    if len(text.encode("utf-8")) >= 2046:
+        text = encode({k: compact.get(k) for k in ("status", "stage", "tier", "verdict", "truncated") if k in compact})
+    print(text)
+
+
+def fonts_cmd(args):
+    """Read-only browser and T0-T3 verifier for catalog/open-fonts.json and local font binaries."""
+    cat_path = ROOT / "catalog" / "open-fonts.json"
+    if not cat_path.is_file():
+        err = {"status": "error", "stage": "fonts", "errors": ["Missing catalog/open-fonts.json"], "artifacts": []}
+        report(err, args.format)
+        return 1
+    cat = load(cat_path)
+    fonts = cat.get("fonts", [])
+    denylist = cat.get("denylist", [])
+    allowed_idx = {}
+    for item in fonts:
+        for k in (item.get("family", ""), *item.get("aliases", [])):
+            nk = _norm_font_key(k)
+            if nk:
+                allowed_idx[nk] = item
+    denied_idx = {}
+    for item in denylist:
+        for k in (item.get("family", ""), *item.get("aliases", [])):
+            nk = _norm_font_key(k)
+            if nk:
+                denied_idx[nk] = item
+
+    if args.check:
+        target = args.check.strip()
+        p = Path(target)
+        if p.is_file():
+            try:
+                fmeta = dam.font_info(p)
+                issues = dam.audit_font_metadata(fmeta, filename=p.name)
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                err = {"status": "error", "stage": "fonts check", "target": p.name, "errors": [str(exc)], "artifacts": []}
+                report(err, args.format)
+                return 1
+            cand_names = [fmeta.get("family", ""), fmeta.get("full_name", ""), p.stem]
+            d_hit = _lookup_catalog_entry(cand_names, denied_idx, allow_prefix=True)
+            a_hit = _lookup_catalog_entry(cand_names, allowed_idx, allow_prefix=False)
+            vend = fmeta.get("vendor_id", "").upper()
+            is_t3 = bool(
+                d_hit
+                or fmeta.get("detected_license") in ("proprietary-hint", "UFL-1.0")
+                or fmeta.get("forensic_leaks")
+                or vend in dam._NEVER_OPEN_VENDOR_IDS
+            )
+            if is_t3:
+                tier, status, rc = "T3", "error", 1
+            elif a_hit and not issues:
+                tier, status, rc = "T0", "ok", 0
+            else:
+                tier, status, rc = "T2", "warn", 0
+            errors, warnings = [], []
+            if d_hit:
+                errors.append(f"denylist: {d_hit['family']} ({d_hit.get('actual_license', '')}) - {d_hit.get('reason', '')}")
+            if is_t3:
+                for note in issues:
+                    if note not in errors:
+                        errors.append(note)
+            else:
+                warnings.extend(issues)
+                if not a_hit and not warnings:
+                    warnings.append("Unlisted binary: verify upstream buildable source repo (source_url + source_verified: true)")
+            payload = {
+                "status": status, "stage": "fonts check", "kind": "file", "target": p.name, "tier": tier,
+                "family": fmeta.get("family") or p.stem, "container": fmeta.get("container", ""),
+                "detected_license": fmeta.get("detected_license", ""), "vendor_id": fmeta.get("vendor_id", ""),
+                "num_glyphs": fmeta.get("num_glyphs"), "created": fmeta.get("created", ""), "modified": fmeta.get("modified", ""),
+                "catalog_match": a_hit["family"] if a_hit else "", "spdx": a_hit["spdx"] if a_hit else "",
+                "upstream_url": a_hit["upstream_url"] if a_hit else "", "denylist_match": d_hit["family"] if d_hit else "",
+                "errors": errors, "warnings": warnings,
+            }
+            if args.format == "json":
+                _emit_bounded_json(payload)
+            else:
+                bar = "====" if status == "ok" else "...."
+                print(f"[{bar}] {tier} · {payload['family']} ({p.name})")
+                print(f"container={payload['container']} · lic={payload['detected_license'] or 'unknown'} · vendor={payload['vendor_id'] or '?'} · glyphs={payload['num_glyphs'] or '?'}")
+                if payload["created"] or payload["modified"]:
+                    print(f"head created={payload['created'] or '?'} · modified={payload['modified'] or '?'}")
+                if a_hit:
+                    print(f"catalog={a_hit['family']} ({a_hit['spdx']}) · {a_hit['upstream_url']}")
+                for msg in errors:
+                    print("ERROR", msg)
+                for msg in warnings:
+                    print("WARNING", msg)
+            return rc
+
+        if p.suffix.lower() in dam.FONTS:
+            err = {"status": "error", "stage": "fonts check", "target": target, "errors": ["Font file not found: " + target], "artifacts": []}
+            report(err, args.format)
+            return 1
+
+        d_hit = _lookup_catalog_entry([target], denied_idx, allow_prefix=True)
+        a_hit = _lookup_catalog_entry([target], allowed_idx, allow_prefix=False)
+        if d_hit:
+            payload = {
+                "status": "error", "stage": "fonts check", "kind": "name", "target": target, "tier": "T3",
+                "denylist_match": d_hit["family"], "actual_license": d_hit.get("actual_license", ""),
+                "errors": [f"{d_hit['family']} ({d_hit.get('actual_license', '')}): {d_hit.get('reason', '')}"],
+                "warnings": [], "suggestions": _suggest_open_fonts(target, fonts),
+            }
+            rc = 1
+        elif a_hit:
+            payload = {
+                "status": "ok", "stage": "fonts check", "kind": "name", "target": target, "tier": "T0",
+                "family": a_hit["family"], "spdx": a_hit["spdx"], "rfn": a_hit.get("rfn", False),
+                "role": a_hit["role"], "scripts": a_hit["scripts"], "variable": a_hit.get("variable", False),
+                "mood": a_hit.get("mood", ""), "upstream_url": a_hit.get("upstream_url", ""),
+                "errors": [], "warnings": [],
+            }
+            rc = 0
+        else:
+            warns = ["未收录于 catalog/open-fonts.json（默认不信任：须核验一手源码仓、二进制 name 表与社区争议）"]
+            if dam._CJK_MIMIC_SUFFIX_RE.search(target):
+                warns.append("字名含高信誉开源中文后缀（文楷/思源/更纱/仿宋等），高度警惕专有字体改名套壳；有字体文件时请运行 fonts --check <file> 与 compare-fonts")
+            payload = {
+                "status": "warn", "stage": "fonts check", "kind": "name", "target": target, "tier": "T2",
+                "errors": [], "warnings": warns, "suggestions": _suggest_open_fonts(target, fonts),
+            }
+            rc = 0
+        if args.format == "json":
+            _emit_bounded_json(payload)
+        else:
+            bar = "====" if payload["status"] == "ok" else "...."
+            print(f"[{bar}] {payload['tier']} · {target}")
+            if a_hit:
+                vf = " · VF" if a_hit.get("variable") else ""
+                print(f"{a_hit['family']} · {a_hit['role']} · {a_hit['spdx']}{vf} · scripts={','.join(a_hit['scripts'])}")
+                print(f"mood: {a_hit.get('mood', '')}")
+                print(f"upstream: {a_hit.get('upstream_url', '')}")
+            for msg in payload["errors"]:
+                print("ERROR", msg)
+            for msg in payload["warnings"]:
+                print("WARNING", msg)
+            if payload.get("suggestions"):
+                print("T0 alternatives:", ", ".join(payload["suggestions"]))
+        return rc
+
+    if args.pairings:
+        pairs = cat.get("pairing_archetypes", [])
+        payload = {"status": "ok", "stage": "fonts pairings", "total": len(pairs), "pairings": pairs}
+        if args.format == "json":
+            _emit_bounded_json(payload, list_key="pairings")
+        else:
+            print(f"[====] ok · {len(pairs)} open-source pairing archetypes (anti-collapse)")
+            for item in pairs:
+                print(f"  {item['id']:22s} display={item['display']} | body={item['body']} | mono={item['mono']} | cjk={item['cjk']}")
+                print(f"    {item['mood']}")
+        return 0
+
+    role_order = set(cat.get("role_order", []))
+    matched = []
+    for item in fonts:
+        if args.role:
+            rq = args.role.strip().lower()
+            ir = item.get("role", "").lower()
+            if (rq in role_order and ir != rq) or (rq not in role_order and rq not in ir):
+                continue
+        if args.script:
+            sq = args.script.strip().lower()
+            isc = {s.lower() for s in item.get("scripts", [])}
+            if sq == "cjk":
+                if not (isc & {"hans", "hant", "jpan", "kore"}):
+                    continue
+            elif sq not in isc:
+                continue
+        if args.spdx:
+            spq = args.spdx.strip().lower()
+            if spq not in item.get("spdx", "").lower():
+                continue
+        if args.variable and not item.get("variable"):
+            continue
+        if args.mood:
+            mq = args.mood.strip().lower()
+            hay = " ".join([item.get("family", ""), *item.get("aliases", []), item.get("mood", ""), item.get("designer", ""), item.get("notes", "")]).lower()
+            if mq not in hay:
+                continue
+        matched.append(item)
+
+    limit = max(1, args.limit)
+    shown = matched[:limit]
+    compact_rows = [
+        {"family": f["family"], "role": f["role"], "spdx": f["spdx"],
+         "scripts": f["scripts"], "variable": bool(f.get("variable")), "mood": f.get("mood", "")[:48]}
+        for f in shown
+    ]
+    payload = {
+        "status": "ok", "stage": "fonts", "catalog_total": len(fonts),
+        "total_matches": len(matched), "returned": len(compact_rows),
+        "truncated": len(matched) > len(compact_rows), "items": compact_rows,
+    }
+    if args.format == "json":
+        _emit_bounded_json(payload, list_key="items")
+    else:
+        print(f"[====] ok · fonts ({len(shown)}/{len(matched)} matched, catalog={len(fonts)} T0 families)")
+        for f in shown:
+            vf = " [VF]" if f.get("variable") else ""
+            print(f"  {f['family']:28s} {f['role']:16s} {f['spdx']:15s} {','.join(f['scripts'])}{vf}")
+            if f.get("mood"):
+                print(f"    {f['mood']}")
+        if len(matched) > len(shown):
+            print(f"  ... {len(matched) - len(shown)} more (raise --limit or narrow with --role/--script/--mood)")
+    return 0
+
+
+def compare_fonts_cmd(args):
+    """Read-only stratified-sampling geometry & metric comparison between two local font files."""
+    try:
+        res = dam.compare_fonts(args.suspect, args.reference, sample_size=args.samples)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        err = {"status": "error", "stage": "compare-fonts", "errors": [str(exc)], "artifacts": []}
+        report(err, args.format)
+        return 1
+    flagged = res["verdict"] in ("high_similarity_suspected_clone", "partial_overlap_check_derivation", "metrics_similar_verify_outlines")
+    payload = {"status": "warn" if flagged else "ok", "stage": "compare-fonts", **res}
+    if args.format == "json":
+        _emit_bounded_json(payload)
+    else:
+        bar = "...." if flagged else "===="
+        print(f"[{bar}] {res['verdict']} · {res['suspect']} vs {res['reference']}")
+        print(f"method={res['method']} · shared={res['shared_codepoints']} (CJK={res['cjk_shared_codepoints']}) · sampled={res['sampled_glyphs']} (CJK={res['cjk_sampled']}) · compared={res['non_empty_compared']}")
+        if res["exact_topology_match_rate"] is not None:
+            print(f"exact_topology={res['exact_topology_match_rate'] * 100:.1f}% · bbox_width={res['bbox_width_match_rate'] * 100:.1f}% · advance_width={res['advance_width_match_rate'] * 100:.1f}%")
+        else:
+            print(f"advance_lsb_match={res['advance_width_match_rate'] * 100:.1f}% (outline tables unavailable in this container; compare raw TTF/OTF if needed)")
+    return 0
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     raw = _hoist_global_flags(sys.argv[1:])
@@ -192,6 +522,19 @@ def main():
     s.add_argument("edition"); s.add_argument("--strict", action="store_true")
     s = sub.add_parser("diff-tokens", help="Diff baseline vs incoming tokens.dtcg.json for Figma/Stitch round-trip")
     s.add_argument("base"); s.add_argument("incoming"); s.add_argument("--brand")
+    s = sub.add_parser("fonts", help="Browse verified T0 open-source fonts or check a font name / local font file")
+    s.add_argument("--role", help="Filter by role (e.g. editorial-serif, cjk-kai, mono)")
+    s.add_argument("--script", help="Filter by script (e.g. Hans, Hant, Jpan, Kore, CJK, Latn, Arab)")
+    s.add_argument("--spdx", help="Filter by SPDX license (e.g. OFL-1.1-no-RFN, Apache-2.0, IPA)")
+    s.add_argument("--variable", action="store_true", help="Only show variable fonts")
+    s.add_argument("--mood", help="Substring search across family, aliases, mood, designer")
+    s.add_argument("--pairings", action="store_true", help="Show curated anti-collapse pairing archetypes")
+    s.add_argument("--check", help="Verify a font family name or local font file against T0-T3 trust tiers")
+    s.add_argument("--limit", type=int, default=16, help="Max font rows to return (default: 16)")
+    s = sub.add_parser("compare-fonts", help="Stratified-sampling contour/metric comparison to detect renamed font clones")
+    s.add_argument("suspect", help="Suspect font file (.ttf/.otf/.ttc/.woff)")
+    s.add_argument("reference", help="Reference commercial or upstream font file (.ttf/.otf/.ttc/.woff)")
+    s.add_argument("--samples", type=int, default=128, help="Max stratified glyph samples (default: 128)")
     sub.add_parser("inspect")
     assets = sub.add_parser("assets").add_subparsers(dest="action", required=True)
     s = assets.add_parser("scan")
@@ -213,7 +556,15 @@ def main():
         print(json.dumps({"guide": GUIDE.relative_to(ROOT).as_posix()}) if a.format == "json"
               else GUIDE.read_text(encoding="utf-8"))
         return 0
+    if a.cmd == "fonts":
+        return fonts_cmd(a)
+    if a.cmd == "compare-fonts":
+        return compare_fonts_cmd(a)
     state_path = Path(a.state) if a.state else STATE
+    if _invalid_state_path(state_path):
+        report(dict(status="error", stage="inspect" if a.cmd == "inspect" else a.cmd,
+                    errors=["Invalid --state path: " + str(state_path)], artifacts=[]), a.format)
+        return 1
     if a.cmd == "inspect":
         try:
             result = load(state_path) if state_path.exists() else dict(status="empty", stage="inspect", artifacts=[])
@@ -259,8 +610,13 @@ def main():
             extra["backend"] = data["backend"]
         elif a.cmd == "mcp":
             if not a.self_test:
-                sys.stdin.reconfigure(encoding="utf-8")
-                vintelligence_mcp.serve(sys.stdin, sys.stdout, state_path=state_path)
+                if hasattr(sys.stdout, "reconfigure"):
+                    sys.stdout.reconfigure(encoding="utf-8")
+                try:
+                    vintelligence_mcp.serve(getattr(sys.stdin, "buffer", sys.stdin), sys.stdout, state_path=state_path)
+                except (OSError, ValueError, TypeError, RecursionError) as exc:
+                    print(str(exc), file=sys.stderr)
+                    return 1
                 return 0
             extra["summary"] = vintelligence_mcp.self_test(state_path)
         elif a.cmd == "strip":
@@ -320,7 +676,8 @@ def main():
         try:
             save(state_path, result)
         except (OSError, ValueError) as state_error:
-            result["errors"].append(str(state_error))
+            if str(state_error) not in result["errors"]:
+                result["errors"].append(str(state_error))
         rc = 1
     report(result, a.format)
     return rc

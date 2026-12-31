@@ -139,3 +139,119 @@ class CliIntegrityTest(unittest.TestCase):
         response = self.cli("snapshot", page, "--viewport", "0x600", "-o", out, "--format=json", expected=1)
         self.assertIn("viewport", json.loads(response)["errors"][0].lower())
         self.assertFalse(out.exists())
+
+    def test_mcp_stdio_survives_malformed_inputs(self):
+        import io
+        from tools import vintelligence_mcp
+
+        raw = (
+            b"\xff\xfe\n"
+            b'{"jsonrpc":"2.0","id":1,"method":"ping","params":{"x":NaN}}\n'
+            b'{"jsonrpc":"2.0","id":2,"method":"ping"}\n'
+        )
+        sink = io.StringIO()
+        vintelligence_mcp.serve(io.BytesIO(raw), sink, state_path=self.state)
+        lines = [json.loads(line) for line in sink.getvalue().splitlines()]
+        self.assertEqual(len(lines), 3)
+        self.assertEqual(lines[0]["error"]["code"], -32700)
+        self.assertEqual(lines[1]["error"]["code"], -32700)
+        self.assertEqual(lines[2]["result"], {})
+
+    def test_inspect_telemetry_stays_bounded_for_oversized_status_and_stage(self):
+        self.state.write_text(json.dumps({
+            "status": "x" * 3000,
+            "stage": "y" * 3000,
+            "artifacts": [],
+            "errors": ["e" * 3000],
+        }), encoding="utf-8")
+        out = self.cli("inspect", "--format=json")
+        self.assertLess(len(out.encode("utf-8")), 2048)
+        payload = json.loads(out)
+        self.assertLessEqual(len(payload["status"]), 32)
+        self.assertLessEqual(len(payload["stage"]), 32)
+
+    def test_invalid_state_path_rejected_before_command(self):
+        draft = self.work / "draft.md"
+        draft.write_text("主色 #1D4ED8", encoding="utf-8")
+        out = self.work / "strip_out"
+        self.state = self.work / "state_is_dir"
+        self.state.mkdir()
+        res = json.loads(self.cli("strip", draft, "-o", out, "--format=json", expected=1))
+        self.assertIn("--state", res["errors"][0])
+        self.assertFalse(out.exists())
+
+    def test_snapshot_failure_leaves_no_output_directory(self):
+        from unittest import mock
+        from tools import snapshot
+
+        page = self.work / "specimen.html"
+        page.write_text("<!doctype html><p>proof</p>", encoding="utf-8")
+        out = self.work / "screens"
+        with mock.patch.object(snapshot, "find_browser", return_value="/fake/chrome"), \
+             mock.patch.object(snapshot.subprocess, "run", side_effect=subprocess.CalledProcessError(1, ["chrome"])):
+            with self.assertRaises(ValueError):
+                snapshot.capture_snapshots(page, out)
+        self.assertFalse(out.exists())
+        self.assertEqual([p.name for p in self.work.iterdir() if p.is_dir()], [])
+
+    def test_fonts_and_compare_fonts_cli_are_read_only_and_bounded(self):
+        import struct
+
+        out_list = self.cli("fonts", "--script", "Hans", "--limit", "100", "--format=json")
+        self.assertLess(len(out_list.encode("utf-8")), 2048)
+        listed = json.loads(out_list)
+        self.assertEqual(listed["status"], "ok")
+        self.assertGreaterEqual(listed["total_matches"], 20)
+        self.assertFalse(self.state.exists())
+
+        out_pairs = self.cli("fonts", "--pairings", "--format=json")
+        self.assertLess(len(out_pairs.encode("utf-8")), 2048)
+        self.assertEqual(len(json.loads(out_pairs)["pairings"]), 8)
+
+        t0 = json.loads(self.cli("fonts", "--check", "LXGW WenKai", "--format=json"))
+        self.assertEqual(t0["tier"], "T0")
+        self.assertEqual(t0["spdx"], "OFL-1.1-RFN")
+
+        t2 = json.loads(self.cli("fonts", "--check", "汀鹭文楷", "--format=json"))
+        self.assertEqual(t2["tier"], "T2")
+        self.assertEqual(t2["status"], "warn")
+        self.assertTrue(any("改名套壳" in w for w in t2["warnings"]))
+        self.assertIn("LXGW WenKai", t2["suggestions"])
+
+        t3 = json.loads(self.cli("fonts", "--check", "仓耳今楷", "--format=json", expected=1))
+        self.assertEqual(t3["tier"], "T3")
+        self.assertEqual(t3["status"], "error")
+
+        self.cli("fonts", "--check", str(self.work / "missing.ttf"), "--format=json", expected=1)
+
+        # Minimal valid 2-glyph TTF for CLI compare-fonts smoke check
+        def mini_ttf(upem=1000):
+            head = bytearray(54)
+            struct.pack_into(">H", head, 18, upem)
+            struct.pack_into(">h", head, 50, 1)
+            hhea = bytearray(36)
+            struct.pack_into(">H", hhea, 34, 2)
+            maxp = struct.pack(">IH", 0x00010000, 2)
+            hmtx = struct.pack(">HhHh", upem, 0, int(0.6 * upem), int(0.05 * upem))
+            glyf = struct.pack(">hhhhhHH", 1, int(0.05 * upem), 0, int(0.55 * upem), int(0.7 * upem), 7, 0)
+            loca = struct.pack(">III", 0, 0, len(glyf))
+            cmap = struct.pack(">HHHHI", 0, 1, 3, 10, 12) + struct.pack(">HHIIIIII", 12, 0, 28, 0, 1, 0x41, 0x41, 1)
+            tables = [(b"cmap", cmap), (b"glyf", glyf), (b"head", bytes(head)), (b"hhea", bytes(hhea)), (b"hmtx", hmtx), (b"loca", loca), (b"maxp", maxp)]
+            off = 12 + len(tables) * 16
+            d, b = bytearray(), bytearray()
+            for tag, blob in tables:
+                d += struct.pack(">4sIII", tag, 0, off, len(blob))
+                pad = (-len(blob)) % 4
+                b += blob + b"\x00" * pad
+                off += len(blob) + pad
+            return struct.pack(">4sHHHH", b"\x00\x01\x00\x00", len(tables), 0, 0, 0) + bytes(d) + bytes(b)
+
+        fa, fb = self.work / "a.ttf", self.work / "b.ttf"
+        fa.write_bytes(mini_ttf(1000))
+        fb.write_bytes(mini_ttf(2048))
+        out_cmp = self.cli("compare-fonts", fa, fb, "--samples", "32", "--format=json")
+        self.assertLess(len(out_cmp.encode("utf-8")), 2048)
+        cmp_res = json.loads(out_cmp)
+        self.assertEqual(cmp_res["verdict"], "high_similarity_suspected_clone")
+        self.assertEqual(cmp_res["exact_topology_match_rate"], 1.0)
+        self.assertFalse(self.state.exists())

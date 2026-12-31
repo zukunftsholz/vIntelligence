@@ -17,10 +17,12 @@
 
 ## Templates & Minimal Example
 
-- [Starter DESIGN.md](templates/DESIGN.md): Stitch-compatible semantic design contract under 500 lines.
-- [Starter DTCG Tokens](templates/tokens.dtcg.json): W3C DTCG tokens with light/dark modes and Figma variable metadata.
+- [Starter DESIGN.md](templates/DESIGN.md): semantic design contract for Stitch-style agents under 500 lines (numeric source of truth lives in `tokens.dtcg.json`).
+- [Starter DTCG Tokens](templates/tokens.dtcg.json): W3C DTCG stable-subset tokens (hex colors, light/dark mode keys in `$value`, and Figma variable metadata).
+- [Starter CSS Tokens](templates/tokens.css): isomorphic CSS custom properties paired with `tokens.dtcg.json`.
 - [Starter Component Manifest](templates/components.manifest.json): Auto Layout, variants, and semantic token bindings.
 - [Starter Brand Index](templates/brand.json): optional `vintelligence/3.0` index schema.
+- [Intent Re-Anchor Sheet](templates/intent-reanchor-sheet.md): template for separating verifiable visual anchors from legacy prose.
 - [Minimal Example](examples/minimal/): smallest contract bundle passing `vintelligence.py contract --strict`.
 
 ## Reference Docs (Chinese)
@@ -33,3 +35,6 @@
 - [05 · Residue Triage Ledger](docs/05-residue-triage.md)
 - [06 · Standards & Media Boundaries](docs/06-standards-and-media-boundary.md)
 - [07 · Cross-Harness Rehearsal](docs/07-rehearsal.md)
+- [Blindspots Catalog](catalog/blindspots.json): 78-item staged blindspot ledger (`vintelligence-blindspots/3.0`; `solo` checks 12 core items).
+- [Verified Open-Source Font Catalog](catalog/open-fonts.json): 258 primary-source verified open-source font families across Latin, CJK, multilingual, indie foundries, and accessibility roles, plus 8 anti-collapse pairing archetypes, a proprietary-freeware/non-DFSG denylist, T0–T3 trust gates, and `vintelligence.py fonts` / `compare-fonts` CLI tools.
+- [Repository Conventions (AGENTS.md)](AGENTS.md): authoring principles, four-stage order, and guardrails.

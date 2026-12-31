@@ -121,14 +121,38 @@ def respond(request, state_path=None):
         return dict(reply, error=dict(code=-32603, message=str(exc)))
 
 
+def _reject_constant(value):
+    raise ValueError(f"Invalid JSON constant: {value}")
+
+
+def _serialize_response(response):
+    try:
+        text = json.dumps(response, ensure_ascii=False, allow_nan=False)
+        text.encode("utf-8")
+        return text
+    except UnicodeEncodeError:
+        return json.dumps(response, ensure_ascii=True, allow_nan=False)
+
+
 def serve(source, sink, state_path=None):
-    for line in source:
+    while True:
         try:
-            response = respond(json.loads(line), state_path)
-        except json.JSONDecodeError:
+            raw = source.readline()
+        except UnicodeDecodeError:
             response = dict(jsonrpc="2.0", id=None, error=dict(code=-32700, message="Parse error"))
+            print(_serialize_response(response), file=sink, flush=True)
+            continue
+        if not raw:
+            break
+        try:
+            line = raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) else raw
+            request = json.loads(line, parse_constant=_reject_constant)
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError, RecursionError):
+            response = dict(jsonrpc="2.0", id=None, error=dict(code=-32700, message="Parse error"))
+        else:
+            response = respond(request, state_path)
         if response is not None:
-            print(json.dumps(response, ensure_ascii=False), file=sink, flush=True)
+            print(_serialize_response(response), file=sink, flush=True)
 
 
 def self_test(state_path=None):
@@ -149,5 +173,6 @@ if __name__ == "__main__":
     if parser.parse_args().self_test:
         print(self_test())
     else:
-        sys.stdin.reconfigure(encoding="utf-8")
-        serve(sys.stdin, sys.stdout)
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
+        serve(getattr(sys.stdin, "buffer", sys.stdin), sys.stdout)

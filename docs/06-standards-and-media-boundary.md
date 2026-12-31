@@ -87,7 +87,7 @@ flowchart TD
 - **Semantic / Decision 层（交互态、成功/警告/错误状态色、明暗/高对比模式切换）**：归 Product Design System 自治。
 - **Component / Element 层（按钮、输入框、热区、z-index）**：留在产品层，不进入品牌层（参考 Adobe Spectrum v11 膨胀教训与 Red Hat `@rhds/tokens` / `@rhds/elements` 物理分包）。
 
-> **工具链务实说明（R2 核实）**：W3C DTCG 2025.10（Format/Color/Resolver）原文声明为 Final Community Group Report，尚非 W3C 标准轨（Standards Track），且 Style Dictionary v4 尚未完全支持 2025.10 新语法（v5 开发中）。`web` 媒介档案同时输出 CSS Custom Properties 与稳定子集 DTCG JSON，避免未成熟语法阻塞志愿者流水线。
+> **工具链务实说明（R2 核实）**：W3C DTCG 2025.10（[Format](https://www.designtokens.org/TR/2025.10/format/) / [Color](https://www.designtokens.org/TR/2025.10/color/) / [Resolver](https://www.designtokens.org/TR/2025.10/resolver/)）原文声明为 Final Community Group Report，尚非 W3C 标准轨（Standards Track），且 Style Dictionary v4 尚未完全支持 2025.10 新语法（v5 开发中）。`web` 媒介档案同时输出 CSS Custom Properties 与稳定子集 DTCG JSON（当前本地校验器接受 hex 色值、字符串或 `{value, unit}` 尺寸以及 `$value` 内的 `light`/`dark` 模式键），避免未成熟语法阻塞志愿者流水线。
 
 ### 4.2 品牌 → 产品的两档接口
 
@@ -110,7 +110,7 @@ flowchart TD
    - 体验基线（Experience）按需挂载 Google Chrome Modern Web Guidance (MWG)，以浏览器 Baseline `widely-available` 为下限并渐进增强，优先原生 `<dialog>`、Popover API、`<details name>` 与语义化表单。
    - 诚挚（Sincerity / 反 AI Slop）按需挂载 `Leonxlnx/taste-skill`，拒绝通用紫蓝渐变、无意义三栏图标卡片与均等机械留白；冲突裁决顺序恒为 `项目原件与人类确认 > MWG > taste-skill`，中文排版以本项目双语排印基础兜底。
 2. **三重友好与双向无损互转（Human · Agent · Figma / Stitch MCP）**：
-   - 单一事实源分治：`tokens.dtcg.json`（唯一数值正本）与 `DESIGN.md`（语义与 Stitch 契约正本，建议 ≤ 500 行）分离，辅以可选 `components.manifest.json` 描述 Auto Layout 盒模型、Variant 轴与语义令牌绑定。
+   - 单一事实源分治：`tokens.dtcg.json`（唯一数值正本）与 `DESIGN.md`（面向 Stitch 类 Agent 的语义契约正本，建议 ≤ 500 行；不内嵌 Stitch 令牌 schema，需要 Stitch 原生格式时由令牌导出）分离，辅以可选 `components.manifest.json` 描述 Auto Layout 盒模型、Variant 轴与语义令牌绑定。
    - 命名同构：DTCG 路径 `a.b.c` ↔ CSS `--a-b-c` ↔ Figma Variable `a/b/c`。正向转入 Figma 时生成绑定变量的原生可编辑组件，拒绝扁平图层。
    - 差量回流与分区保护：人类在 Figma 或 Stitch 修订后，仅差量拉回可互转区（Round-Trip Safe：令牌数值、明暗模式、组件变体与盒模型）并重跑 WCAG 对比度与 `vintelligence.py diff-tokens` / `contract` 复验；平台专有区（MWG 原生 API 策略、`animation-timeline: scroll()`、印刷 `@page` 出血与 ICC、序位 4 权利规章）保持只读。
 
@@ -122,7 +122,7 @@ Creative Commons FAQ 与 Legal Code §2(a)(1)/§2(b)(2) 明确警示：CC 许可
 因此 L4 `governance.assets_license` 实行四元切割，并在仓库中引用 REUSE 3.3 + SPDX（`REUSE.toml` + `LicenseRef-*`）做文件级标注：
 1. **`marks`（核心标识与商标）**：保留版权，通过可撤销《商标政策》预授权（Mozilla / Wikimedia / CC / LF 范式），或采用 Debian 双标分轨（官方受限标 + 独立社区开放标）；受限主标不套用 CC BY / CC0。
 2. **`content`（文档、出版物与非商标插画）**：CC-BY-4.0 等开放许可 + TASL 署名，明文排除可识别真人肖像（真人肖像保留版权以兑现撤回权）。
-3. **`fonts`（品牌与非拉丁字体）**：精确 SPDX ID（区分 `OFL-1.1-RFN` 与 `OFL-1.1-no-RFN`、`Apache-2.0`，评估 RFN 对 Web 子集化改名的要求，排除非 DFSG 许可如 UFL 1.0）。
+3. **`fonts`（品牌与非拉丁字体）**：精确 SPDX ID（区分 `OFL-1.1-RFN` 与 `OFL-1.1-no-RFN`、`Apache-2.0`、`IPA`、`Bitstream-Vera`，评估 RFN 对 Web 子集化改名的要求，排除非 DFSG 许可如 `UFL-1.0`、仓耳免费定制条款与免费商用专有字体）。参考一手核验的 [catalog/open-fonts.json](../catalog/open-fonts.json) 与 `vintelligence.py fonts` 拓展选型并实行 T0–T3 信任分级（目录外字体发布前须同时具备上游出处与 `source_verified: true`/`reviewed_by` 签章）；本地字体文件过 `tools/dam.py`（`assets scan` / `fonts --check`）扫全平台/全语言 `name` 表（ID 0–17）、`OS/2.achVendID` 与 `maxp.numGlyphs`，遇疑似深度洗白改名件用 `compare-fonts` 做分层抽样轮廓几何比对。
 4. **`code_tokens`（令牌包、文档主题与工具代码）**：宽松 OSI 许可（MIT / Apache-2.0 / CC0），避开 GPL 传染性（如 `@wikimedia/codex-design-tokens`）或平台排他协议（如 Polaris）。
 
 ### 5.2 生成式 AI、多语言与组织制度防火墙

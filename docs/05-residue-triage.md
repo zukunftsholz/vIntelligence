@@ -75,10 +75,10 @@ flowchart TD
 4. **预算检查**：用 `status` 查看规则余量。额度紧张时合并同条件下的重复决策，具体变体与工艺放进用例。
 
 ### 阶段 4 · 内部查漏（`blind` / `answer`）
-目录（`catalog/blindspots.json`，经一手研究扩充至约 75 问、18 个域）覆盖社区/NPO/科技项目常见遗漏：头像/`maskable`/`forced-colors`、明暗色阶与印刷 ICC/防 Pantone 锁死、字体 SPDX/RFN 与 PDF 嵌入、Logo 禁 CC BY 与 REUSE 3.3、人像撤回同意与尊严红线、AI 确权与 C2PA、反暗黑模式门禁、外部标准引用优先级栈、PDF/UA & EPUB 无障碍、ISBN/ISSN/DOI/`CITATION.cff`、分会协议防裸许可、代码分叉与募资闸门、审批超时默示拒绝、steward 继任、RTL 禁镜像等。
+目录（`catalog/blindspots.json`，经一手研究扩充至 78 问、18 个域）覆盖社区/NPO/科技项目常见遗漏：头像/`maskable`/`forced-colors`、明暗色阶与印刷 ICC/防 Pantone 锁死、字体 SPDX/RFN 与 PDF 嵌入、Logo 禁 CC BY 与 REUSE 3.3、人像撤回同意与尊严红线、AI 确权与 C2PA、反暗黑模式门禁、外部标准引用优先级栈、PDF/UA & EPUB 无障碍、ISBN/ISSN/DOI/`CITATION.cff`、分会协议防裸许可、代码分叉与募资闸门、审批超时默示拒绝、steward 继任、RTL 禁镜像等。
 
 规则：
-- `triage.py blind` 默认 `--scope design`，`--scope governance` 另查治理项。solo 只查十二个核心项。目录供智能体核对，不要求用户逐项作答。
+- `triage.py blind` 默认 `--scope design`，`--scope governance` 另查治理项。solo 只查十二个核心项。可在 `brand.json` 的 `meta.profile` 指定组织画像（`community` / `npo` / `company`，默认 `community`），筛选对应的 `profile:*` 盲区项。目录供智能体核对，不要求用户逐项作答。
 - 每问仅三种回应：
   - **补入**：答案写入 `brand.json` 后执行 `answer --placed <REF>`（REF 须已存在）；
   - **不适用**：`--na <理由>`（须写理由）；
@@ -139,6 +139,6 @@ python tools/triage.py export residue.json -o out/
 - 盲区目录是经验清单，非法律或伦理合规清单；涉及商标、版权与个人信息的条目须由专业人士确认。
 - 签字与答案须能追溯到当前项目的确认记录，不能沿用其他项目的决定。
 
-### 序位 3 分流出口补充
+## 9. 序位 3 分流出口补充
 
 余料分流遇到可跨产品复用的 Web 设计语言、组件盒模型/变体映射、动效策略或反 AI Slop 边界时，优先路由至序位 3 交换面（`web_interaction` / `DESIGN.md` / `tokens.dtcg.json` / `components.manifest.json`）；仅将单一产品专有交互细节归入 `downstream-product`。

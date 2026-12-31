@@ -2,6 +2,7 @@
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -36,7 +37,7 @@ def find_browser():
 
 def targets(target_path):
     path = Path(target_path)
-    priority = ["deck-specimen.html", "publication-specimen.html", "brand-book.html", "compare.html"]
+    priority = ["deck-specimen.html", "publication-specimen.html", "brand-book.html", "motion-specimen.html", "compare.html"]
     paths = list(path.iterdir()) if path.is_dir() else [path]
     files = [p for p in paths if p.is_file() and p.suffix.lower() == ".html"]
     if not files:
@@ -44,11 +45,25 @@ def targets(target_path):
     return sorted(files, key=lambda p: (priority.index(p.name) if p.name in priority else len(priority), p.name))
 
 
+def _container_flags():
+    flags = ["--disable-dev-shm-usage"]
+    if sys.platform.startswith("linux") and (
+        os.path.exists("/.dockerenv")
+        or os.environ.get("VINTELLIGENCE_NO_SANDBOX") == "1"
+        or os.geteuid() == 0
+        or not os.path.exists("/run/dbus/system_bus_socket")
+    ):
+        flags.append("--no-sandbox")
+    return flags
+
+
 def build_browser_args(browser, src_path, dest_path, profile_dir, width=1280, height=720,
                        print_pdf=False, color_scheme=None, reduced_motion=False):
     args = [
         browser, "--headless=new", "--disable-gpu", "--hide-scrollbars",
-        "--no-first-run", "--disable-background-networking", f"--user-data-dir={profile_dir}",
+        "--no-first-run", "--disable-background-networking",
+        *_container_flags(),
+        f"--user-data-dir={profile_dir}",
         f"--window-size={width},{height}",
     ]
     if color_scheme == "dark":
@@ -72,35 +87,43 @@ def capture_snapshots(target_path, out_dir, width=1280, height=720,
     if not browser:
         raise ValueError("No browser available; screenshots not verified")
     backend = "edge_headless" if "edge" in Path(browser).name.lower() else "chrome_headless"
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=False)
+    final = Path(out_dir)
+    if os.path.lexists(final):
+        raise FileExistsError(f"Output directory already exists: {final}")
+    final.parent.mkdir(parents=True, exist_ok=True)
     ext = ".pdf" if print_pdf else ".png"
     magic = b"%PDF-" if print_pdf else b"\x89PNG\r\n\x1a\n"
-    images = []
-    for path in files:
-        dest = out / (path.stem + ext)
-        with tempfile.TemporaryDirectory() as temp:
-            cmd = build_browser_args(
-                browser, path, dest, f"{temp}/profile",
-                width=width, height=height, print_pdf=print_pdf,
-                color_scheme=color_scheme, reduced_motion=reduced_motion,
-            )
-            try:
-                subprocess.run(cmd, check=True, timeout=25,
-                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            except subprocess.SubprocessError as exc:
-                raise ValueError(f"Browser capture failed: {path}") from exc
-        with dest.open("rb") as stream:
-            if stream.read(len(magic)) != magic:
-                raise ValueError(f"Invalid capture output: {path}")
-        images.append(dict(
-            source=str(path), path=dest.name, bytes=dest.stat().st_size,
-            viewport=f"{width}x{height}", mode="pdf" if print_pdf else "png",
-            color_scheme=color_scheme or "light", reduced_motion=bool(reduced_motion),
-            backend=backend,
+    # Stage beside the destination so a failed capture never leaves an empty output directory.
+    with tempfile.TemporaryDirectory(dir=final.parent) as stage_root:
+        stage = Path(stage_root) / "screens"
+        stage.mkdir()
+        images = []
+        for path in files:
+            dest = stage / (path.stem + ext)
+            with tempfile.TemporaryDirectory() as temp:
+                cmd = build_browser_args(
+                    browser, path, dest, f"{temp}/profile",
+                    width=width, height=height, print_pdf=print_pdf,
+                    color_scheme=color_scheme, reduced_motion=reduced_motion,
+                )
+                try:
+                    subprocess.run(cmd, check=True, timeout=25,
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                except subprocess.SubprocessError as exc:
+                    raise ValueError(f"Browser capture failed: {path}") from exc
+            with dest.open("rb") as stream:
+                if stream.read(len(magic)) != magic:
+                    raise ValueError(f"Invalid capture output: {path}")
+            images.append(dict(
+                source=str(path), path=dest.name, bytes=dest.stat().st_size,
+                viewport=f"{width}x{height}", mode="pdf" if print_pdf else "png",
+                color_scheme=color_scheme or "light", reduced_motion=bool(reduced_motion),
+                backend=backend,
+            ))
+        result = manifest(stage / "snapshots.json", dict(
+            backend=backend, viewport=f"{width}x{height}",
+            mode="pdf" if print_pdf else "png", color_scheme=color_scheme or "light",
+            reduced_motion=bool(reduced_motion), snapshots=images,
         ))
-    return manifest(out / "snapshots.json", dict(
-        backend=backend, viewport=f"{width}x{height}",
-        mode="pdf" if print_pdf else "png", color_scheme=color_scheme or "light",
-        reduced_motion=bool(reduced_motion), snapshots=images,
-    ))
+        stage.rename(final)
+    return result

@@ -33,23 +33,45 @@ def _modes(value):
     return dict.fromkeys(MODES, value)
 
 
-def _flatten_dtcg(node, prefix="", inherited_type=None, out=None):
+def _check_metadata(node, prefix, issues):
+    label = prefix or "根节点"
+    if "$description" in node and not isinstance(node["$description"], str):
+        issues.append(f"{label}: $description 须为字符串")
+    if "$extensions" in node and not isinstance(node["$extensions"], dict):
+        issues.append(f"{label}: $extensions 须为对象")
+    if "$deprecated" in node and not isinstance(node["$deprecated"], (bool, str)):
+        issues.append(f"{label}: $deprecated 须为布尔值或字符串")
+
+
+def _flatten_dtcg(node, prefix="", inherited_type=None, out=None, issues=None, groups=None):
     if out is None:
         out = {}
     if not isinstance(node, dict):
         raise ValueError(f"{prefix or '根节点'} 须为对象")
+    if issues is not None:
+        _check_metadata(node, prefix, issues)
     kind = node.get("$type", inherited_type)
     children = [k for k in node if not k.startswith("$")]
     if "$value" in node:
         if not prefix or children:
             raise ValueError(f"{prefix or '根节点'}: $value 不得与分组混用")
-        out[prefix] = {"$type": kind, "$value": node["$value"],
-                       "$description": node.get("$description", ""), "$extensions": node.get("$extensions", {})}
+        out[prefix] = {
+            "$type": kind,
+            "$value": node["$value"],
+            "$description": node.get("$description", ""),
+            "$extensions": node.get("$extensions", {}),
+            "$deprecated": node.get("$deprecated"),
+        }
     else:
+        if groups is not None and ("$extensions" in node or "$deprecated" in node):
+            groups[prefix or "$root"] = {
+                "$extensions": node.get("$extensions", {}),
+                "$deprecated": node.get("$deprecated"),
+            }
         for key in children:
             if not re.fullmatch(r"[\w-]+", key):
                 raise ValueError(f"无法映射到 CSS / Figma 的令牌名: {key!r}")
-            _flatten_dtcg(node[key], f"{prefix}.{key}" if prefix else key, kind, out)
+            _flatten_dtcg(node[key], f"{prefix}.{key}" if prefix else key, kind, out, issues, groups)
     return out
 
 
@@ -92,13 +114,13 @@ def _measure(value, kind):
     return None
 
 
-def _read_tokens(path, errors, warnings=None, label="tokens.dtcg.json"):
+def _read_tokens(path, errors, warnings=None, label="tokens.dtcg.json", groups_out=None):
+    issues = []
     try:
-        tokens = _flatten_dtcg(load(path))
+        tokens = _flatten_dtcg(load(path), issues=issues, groups=groups_out)
     except (OSError, ValueError, RecursionError) as exc:
         errors.append(f"{label}: {exc}")
         return {}, {}
-    issues = []
     notes = []
     if not tokens:
         issues.append("不含任何有效 $value 令牌")
@@ -113,9 +135,13 @@ def _read_tokens(path, errors, warnings=None, label="tokens.dtcg.json"):
             issues.append(f"{name}: 缺少或非法 $type（{kind}）")
             continue
         values = _modes(token["$value"])
-        if set(values) != set(MODES):
+        unknown = sorted(k for k in values if k not in MODES)
+        if unknown:
+            notes.append(f"{name}: 未知模式键 {', '.join(unknown)}（仅支持 light / dark）")
+        known_modes = {k: v for k, v in values.items() if k in MODES}
+        if set(known_modes) != set(MODES):
             notes.append(f"{name}: 模式键不对称（建议成对提供 light 与 dark）")
-        for mode, value in values.items():
+        for mode, value in known_modes.items():
             if _alias(value):
                 continue
             if kind == "color" and name.startswith("semantic."):
@@ -165,8 +191,9 @@ def _contrast(tokens, resolved, errors, baseline=()):
 
 def diff_tokens(base_path, incoming_path, brand_path=None):
     errors, warnings = [], []
-    base, _ = _read_tokens(base_path, errors, warnings, "base tokens.dtcg.json")
-    incoming, resolved = _read_tokens(incoming_path, errors, warnings, "incoming tokens.dtcg.json")
+    base_groups, incoming_groups = {}, {}
+    base, _ = _read_tokens(base_path, errors, warnings, "base tokens.dtcg.json", groups_out=base_groups)
+    incoming, resolved = _read_tokens(incoming_path, errors, warnings, "incoming tokens.dtcg.json", groups_out=incoming_groups)
     if not base or not incoming:
         return dict(ok=False, errors=errors, warnings=warnings, changed=[], contrast_checks=[], added=[], removed=[])
     changed = []
@@ -175,10 +202,21 @@ def diff_tokens(base_path, incoming_path, brand_path=None):
         if old == new:
             continue
         row = dict(token=key, old=old["$value"], new=new["$value"])
-        for field in ("type", "extensions", "description"):
+        for field in ("type", "extensions", "description", "deprecated"):
             if old["$" + field] != new["$" + field]:
                 row["old_" + field] = old["$" + field]
                 row["new_" + field] = new["$" + field]
+        changed.append(row)
+    for gkey in sorted(base_groups.keys() | incoming_groups.keys()):
+        old_g = base_groups.get(gkey, {"$extensions": {}, "$deprecated": None})
+        new_g = incoming_groups.get(gkey, {"$extensions": {}, "$deprecated": None})
+        if old_g == new_g:
+            continue
+        row = dict(token=f"$group:{gkey}")
+        for field in ("extensions", "deprecated"):
+            if old_g["$" + field] != new_g["$" + field]:
+                row["old_" + field] = old_g["$" + field]
+                row["new_" + field] = new_g["$" + field]
         changed.append(row)
     checks = _contrast(incoming, resolved, errors, base)
     if brand_path is not None:
@@ -197,14 +235,19 @@ def _check_design(text, tokens, has_manifest, errors, warnings):
     if not header:
         warnings.append("DESIGN.md 缺少完整的 YAML frontmatter")
     else:
-        pointers = dict(re.findall(r"^(tokens|components_manifest):[ \t]*([^\n]*)", header[1], re.M))
-        if "tokens" not in pointers:
+        found = {}
+        for field, raw in re.findall(r"^(tokens|components_manifest):[ \t]*([^\n]*)", header[1], re.M):
+            found.setdefault(field, []).append(raw)
+        if "tokens" not in found:
             warnings.append("DESIGN.md 缺少 tokens 指针")
-        for field, raw in pointers.items():
+        for field, raws in found.items():
+            if len(raws) > 1:
+                errors.append(f"DESIGN.md {field} 指针重复（出现 {len(raws)} 次）")
             target = "tokens.dtcg.json" if field == "tokens" else "components.manifest.json"
-            value = raw.split(" #", 1)[0].strip().strip("\"'")
-            if value not in (target, "./" + target) or (field == "components_manifest" and not has_manifest):
-                errors.append(f"DESIGN.md {field} 须指向同目录的 {target}")
+            for raw in raws:
+                value = raw.split(" #", 1)[0].strip().strip("\"'")
+                if value not in (target, "./" + target) or (field == "components_manifest" and not has_manifest):
+                    errors.append(f"DESIGN.md {field} 须指向同目录的 {target}")
     if len(text.splitlines()) > 500:
         warnings.append("DESIGN.md 超过 500 行（建议将细则下沉至子文档）")
     for ref in sorted(set(REFERENCE.findall(text)) - tokens.keys()):
@@ -228,38 +271,79 @@ def _css_value(value):
     return re.sub(r"^var\(\s*(--[\w-]+)\s*\)$", r"var(\1)", value)
 
 
+def _parse_light_dark(raw):
+    text = raw.strip()
+    if not text.lower().startswith("light-dark(") or not text.endswith(")"):
+        return None
+    inner = text[len("light-dark("):-1]
+    depth = 0
+    split_at = None
+    for idx, ch in enumerate(inner):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            if split_at is not None:
+                return None
+            split_at = idx
+    if depth != 0 or split_at is None:
+        return None
+    left, right = inner[:split_at].strip(), inner[split_at + 1:].strip()
+    return (left, right) if left and right else None
+
+
+def _compare_css_binding(name, mode, raw, token_name, mode_map, resolved, errors, warnings):
+    value = mode_map.get(mode)
+    scalar = isinstance(value, (str, int, float)) or (isinstance(value, dict) and "unit" in value)
+    if not scalar:
+        return
+    actual_css = _css_value(raw)
+    expected_css = _css_value(value)
+    if actual_css != expected_css:
+        resolved_val = resolved.get(mode, {}).get(token_name)
+        if _alias(value) and resolved_val is not None and actual_css == _css_value(resolved_val):
+            warnings.append(f"tokens.css {name} ({mode}): 展开了别名值 {raw.strip()}（建议保留 {expected_css} 以便双向互转）")
+        else:
+            errors.append(f"tokens.css {name} ({mode}): 数值与 tokens.dtcg.json 漂移"
+                          f"（期望 {expected_css}，实际 {raw.strip()}）")
+
+
 def _check_css(text, tokens, resolved, errors, warnings):
     expected = {"--" + name.replace(".", "-"): (name, _modes(info["$value"])) for name, info in tokens.items()}
     seen = {mode: set() for mode in MODES}
     stack = []
+    uses_light_dark = False
+    has_color_scheme = False
     parts = re.split(r"([{};])", re.sub(r"/\*.*?\*/", "", text, flags=re.S))
     for term, delimiter in zip(parts[::2], parts[1::2]):
         if delimiter == "{":
             mode = stack[-1] if stack else "light"
             if "forced-colors" in term:
                 mode = None
+            elif (re.search(r'''data-theme\s*=\s*["']?light\b''', term)
+                  and not re.search(r''':not\([^)]*data-theme\s*=\s*["']?light\b''', term)):
+                mode = "light"
             elif re.search(r'''prefers-color-scheme\s*:\s*dark\b|data-theme\s*=\s*["']?dark\b|\.dark\b''', term):
                 mode = "dark"
             stack.append(mode)
             continue
         name, _, raw = term.strip().partition(":")
         name = name.strip()
-        if stack and stack[-1] and name in expected:
-            mode = stack[-1]
-            seen[mode].add(name)
+        if stack and stack[-1] in MODES and name.lower() == "color-scheme" and raw.strip():
+            has_color_scheme = True
+        if stack and stack[-1] in MODES and name in expected:
             token_name, mode_map = expected[name]
-            value = mode_map.get(mode)
-            scalar = isinstance(value, (str, int, float)) or (isinstance(value, dict) and "unit" in value)
-            if scalar:
-                actual_css = _css_value(raw)
-                expected_css = _css_value(value)
-                if actual_css != expected_css:
-                    resolved_val = resolved.get(mode, {}).get(token_name)
-                    if _alias(value) and resolved_val is not None and actual_css == _css_value(resolved_val):
-                        warnings.append(f"tokens.css {name} ({mode}): 展开了别名值 {raw.strip()}（建议保留 {expected_css} 以便双向互转）")
-                    else:
-                        errors.append(f"tokens.css {name} ({mode}): 数值与 tokens.dtcg.json 漂移"
-                                      f"（期望 {expected_css}，实际 {raw.strip()}）")
+            ld = _parse_light_dark(raw)
+            if ld is not None:
+                uses_light_dark = True
+                for ld_mode, ld_raw in zip(MODES, ld):
+                    seen[ld_mode].add(name)
+                    _compare_css_binding(name, ld_mode, ld_raw, token_name, mode_map, resolved, errors, warnings)
+            else:
+                mode = stack[-1]
+                seen[mode].add(name)
+                _compare_css_binding(name, mode, raw, token_name, mode_map, resolved, errors, warnings)
         if delimiter == "}":
             if not stack:
                 errors.append("tokens.css: 多余的结束括号")
@@ -267,6 +351,8 @@ def _check_css(text, tokens, resolved, errors, warnings):
             stack.pop()
     if stack:
         errors.append("tokens.css: 存在未闭合的规则")
+    if uses_light_dark and not has_color_scheme:
+        warnings.append("tokens.css 使用了 light-dark() 但未声明 color-scheme（须声明 color-scheme: light dark）")
     missing = sorted(expected.keys() - seen["light"])
     if missing:
         warnings.append(f"tokens.css 未覆盖全部 DTCG 令牌（缺 {len(missing)} 项，如 {missing[0]}）")
@@ -343,6 +429,107 @@ def _check_components(data, tokens, errors, warnings):
     return len(data["components"])
 
 
+_EXT_URL_RE = re.compile(r"""(?:https?:)?//""", re.I)
+_CSS_EXT_RE = re.compile(r"""(?:@import\s+(?:url\(\s*)?["']?|url\(\s*["']?)((?:https?:)?//[^"')\s]+)""", re.I)
+_CSS_IMAGE_SET_RE = re.compile(r"""image-set\(([^)]*)\)""", re.I | re.S)
+_HTML_EXT_ATTR_RE = re.compile(
+    r"""<(?:script|img|iframe|source|audio|video|embed)\b[^>]*\b(?:src|poster)\s*=\s*(?:"\s*((?:https?:)?//[^"\s]+)"|'\s*((?:https?:)?//[^'\s]+)'|((?:https?:)?//[^\s"'=<>`]+))""",
+    re.I,
+)
+_HTML_SRCSET_RE = re.compile(r"""\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""", re.I)
+_HTML_INLINE_STYLE_RE = re.compile(r"""\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')""", re.I)
+_HTML_EXT_LINK_RE = re.compile(r"""<link\b[^>]*>""", re.I)
+_HTML_STYLE_RE = re.compile(r"""<style\b[^>]*>(.*?)</style>""", re.I | re.S)
+_REDUCED_MOTION_RE = re.compile(r"""@media\b[^{]*\bprefers-reduced-motion\b""", re.I)
+
+
+def _strip_css_comments(text):
+    return re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+
+
+def _strip_html_comments(text):
+    return re.sub(r"<!--.*?-->", "", text, flags=re.S)
+
+
+def _attr_val(match):
+    if not match:
+        return ""
+    for group in match.groups():
+        if group is not None:
+            return group.strip()
+    return ""
+
+
+def _has_external_css(text):
+    clean = _strip_css_comments(text)
+    if _CSS_EXT_RE.search(clean):
+        return True
+    for body in _CSS_IMAGE_SET_RE.findall(clean):
+        if re.search(r"""(?:["']|url\(\s*["']?)\s*(?:https?:)?//""", body, re.I):
+            return True
+    return False
+
+
+def _has_external_html(text):
+    clean = _strip_html_comments(text)
+    if _HTML_EXT_ATTR_RE.search(clean):
+        return True
+    for match in _HTML_SRCSET_RE.finditer(clean):
+        for part in _attr_val(match).split(","):
+            tokens = part.strip().split()
+            if tokens and _EXT_URL_RE.match(tokens[0]):
+                return True
+    for match in _HTML_INLINE_STYLE_RE.finditer(clean):
+        if _has_external_css(_attr_val(match)):
+            return True
+    for tag in _HTML_EXT_LINK_RE.findall(clean):
+        rel_val = _attr_val(re.search(r"""\brel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""", tag, re.I))
+        href_val = _attr_val(re.search(r"""\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""", tag, re.I))
+        if not href_val or not _EXT_URL_RE.match(href_val):
+            continue
+        rels = {r.lower() for r in rel_val.split()}
+        if rels & {"stylesheet", "preload", "modulepreload", "icon", "apple-touch-icon", "preconnect", "dns-prefetch"}:
+            return True
+    for block in _HTML_STYLE_RE.findall(clean):
+        if _has_external_css(block):
+            return True
+    return False
+
+
+def _check_offline_and_motion_specimens(root, errors):
+    css_texts = {}
+    html_texts = {}
+    for path in sorted(root.rglob("*"), key=lambda p: p.relative_to(root).as_posix()):
+        rel_parts = path.relative_to(root).parts
+        if any(part.startswith(".") for part in rel_parts) or path.is_symlink() or not path.is_file():
+            continue
+        suffix = path.suffix.lower()
+        if suffix not in (".html", ".htm", ".css"):
+            continue
+        rel = path.relative_to(root).as_posix()
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError) as exc:
+            errors.append(f"{rel}: {exc}")
+            continue
+        if suffix == ".css":
+            css_texts[rel] = text
+            if _has_external_css(text):
+                errors.append(f"{rel}: 拦截外部网络资源加载（须离线自包含，无外部 CDN 请求）")
+        else:
+            html_texts[rel] = text
+            if _has_external_html(text):
+                errors.append(f"{rel}: 拦截外部网络资源加载（须离线自包含，无外部 CDN 请求）")
+    if "motion.tokens.css" in css_texts:
+        if not _REDUCED_MOTION_RE.search(_strip_css_comments(css_texts["motion.tokens.css"])):
+            errors.append("motion.tokens.css: 缺少 prefers-reduced-motion 静态终帧规则")
+    if "motion-specimen.html" in html_texts:
+        specimen_css = "\n".join(_HTML_STYLE_RE.findall(_strip_html_comments(html_texts["motion-specimen.html"])))
+        combined = _strip_css_comments(specimen_css + "\n" + css_texts.get("motion.tokens.css", ""))
+        if not _REDUCED_MOTION_RE.search(combined):
+            errors.append("motion-specimen.html: 缺少 prefers-reduced-motion 静态终帧规则")
+
+
 def validate_contract(edition_dir, strict=False):
     root = Path(edition_dir)
     errors, warnings = [], []
@@ -367,6 +554,7 @@ def validate_contract(edition_dir, strict=False):
                 count = _check_components(load(path), tokens, errors, warnings)
         except (OSError, ValueError, RecursionError) as exc:
             errors.append(f"{path.name}: {exc}")
+    _check_offline_and_motion_specimens(root, errors)
     summary = dict(tokens=len(tokens), components=count, has_design_md=design.is_file(),
                    has_tokens_css=css.is_file(), has_components_manifest=manifest.is_file())
     return dict(ok=not errors and not (strict and warnings), errors=errors, warnings=warnings,

@@ -11,18 +11,24 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        python-version: ["3.11"]
+        include:
+          - os: ubuntu-latest
+            python-version: "3.8"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
       - name: Run unit tests
         run: python -B -X utf8 -m unittest discover -s tests -v
       - name: Run MCP self-test
         run: python -B -X utf8 tools/vintelligence.py mcp --self-test
       - name: Validate starter contract templates
         run: python -B -X utf8 tools/vintelligence.py contract templates --strict
+      - name: Validate minimal example contract
+        run: python -B -X utf8 tools/vintelligence.py contract examples/minimal --strict
       - name: Verify JSON files have no UTF-8 BOM
         run: |
-          python -B -c "import glob, sys; bad=[p for p in glob.glob('catalog/*.json')+glob.glob('templates/*.json') if open(p,'rb').read(3).startswith(b'\xef\xbb\xbf')]; assert not bad, f'BOM found: {bad}'"
+          python -B -c "import subprocess; files=subprocess.check_output(['git','ls-files','*.json'], text=True).splitlines(); bad=[p for p in files if open(p,'rb').read(3).startswith(b'\xef\xbb\xbf')]; assert not bad, f'BOM found: {bad}'"

@@ -21,7 +21,7 @@
 
 - **人类可读**：实物样张优先，`DESIGN.md` 用直述短句与正反例表达，少套话。
 - **Agent 可用**：主入口极简、按需渐进式披露，数值与契约可机检。
-- **Figma / Stitch MCP 双向无损互转**：采用单一事实源分治——`tokens.dtcg.json`（W3C DTCG + 语义别名 + Light/Dark 模式 + Figma 变量元数据）、`DESIGN.md`（兼容 Stitch 规范）与可选 `components.manifest.json`（Auto Layout + Variants + 语义令牌绑定）命名同构。正向转出生成原生可编辑变量与组件；人类画布修订后仅差量回流可互转层并过机检复验，保留平台专有规则与权利规章只读。
+- **Figma / Stitch MCP 双向无损互转**：采用单一事实源分治——`tokens.dtcg.json`（W3C DTCG + 语义别名 + Light/Dark 模式 + Figma 变量元数据）、`DESIGN.md`（面向 Stitch 类 Agent 的语义契约；不内嵌 Stitch 令牌 schema，数值正本在 `tokens.dtcg.json`）与可选 `components.manifest.json`（Auto Layout + Variants + 语义令牌绑定）命名同构。正向转出生成原生可编辑变量与组件；人类画布修订后仅差量回流可互转层并过机检复验，保留平台专有规则与权利规章只读。
 
 接手时读项目 `HANDOFF.md`，用当前能力重验相关反例；纠错后只将实测有效的改法与失效条件写回项目，定期清理过期的模型补丁警告。只读任务不落盘。`brand.json` 是可选索引，`docs/00–06`、模板与示例仅供查阅；结构不合用就换表达，保持原件完整。
 

@@ -1,5 +1,6 @@
 /* Isomorphic CSS custom properties generated from examples/minimal/tokens.dtcg.json */
 :root {
+  color-scheme: light dark;
   --primitive-color-paper: #FBFBF9;
   --primitive-color-ink: #141619;
   --primitive-color-slate: #4B5563;
@@ -18,8 +19,13 @@
   --semantic-brand-accent: var(--primitive-color-rust-700);
 }
 
+[data-theme="light"] {
+  color-scheme: light;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --semantic-surface-canvas: var(--primitive-color-ink);
     --semantic-ink-primary: var(--primitive-color-paper);
     --semantic-ink-muted: var(--primitive-color-rule);
@@ -28,6 +34,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --semantic-surface-canvas: var(--primitive-color-ink);
   --semantic-ink-primary: var(--primitive-color-paper);
   --semantic-ink-muted: var(--primitive-color-rule);

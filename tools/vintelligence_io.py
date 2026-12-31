@@ -1,6 +1,9 @@
 """UTF-8 files shared by the local tools."""
 import json
 import math
+import os
+import stat
+import tempfile
 from pathlib import Path
 
 
@@ -45,6 +48,33 @@ def save(path, data, *, exclusive=False):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False)
-    with path.open("x" if exclusive else "w", encoding="utf-8") as stream:
-        stream.write(text)
+    if exclusive:
+        with path.open("x", encoding="utf-8") as stream:
+            stream.write(text)
+        return data
+    # Follow symlinks so the link itself survives; a dangling link keeps failing as before.
+    target = path.resolve(strict=True) if path.is_symlink() else path
+    mode = None
+    if target.exists():
+        if target.is_file() and not os.access(target, os.W_OK):
+            raise PermissionError(f"Permission denied: {path}")
+        mode = stat.S_IMODE(target.stat().st_mode)
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=target.parent,
+                                         prefix=f".{target.name}.", suffix=".tmp", delete=False) as stream:
+            tmp = stream.name
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if mode is not None:
+            os.chmod(tmp, mode)
+        os.replace(tmp, target)
+        tmp = None
+    finally:
+        if tmp is not None:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
     return data

@@ -22,14 +22,14 @@ For smaller tasks, ask directly for a single fix or a read-only migration review
 - **Static-first proofs (Tier 1)**: `deck-specimen.html` (16:9 presentation) and `publication-specimen.html` (CSS `@page` A4, 3 mm bleed, K100 target).
 - **Offline web book & contracts (Tier 2)**: self-contained `brand-book.html` (light / dark / `forced-colors`), `DESIGN.md`, `tokens.dtcg.json` (W3C DTCG + light/dark modes + Figma variable metadata), `tokens.css`, `docs-theme-starter.css`, and optional `components.manifest.json`. Supports optional **Chrome Modern Web Guidance (MWG)** and `taste-skill` pairing.
 - **Optional motion (Tier 3)**: `--with-motion` adds `motion-specimen.html` and `motion.tokens.css` with `prefers-reduced-motion: reduce` static end frames.
-- **Zero-dependency Python 3.8+ tooling**: optional CLI checks for WCAG 2.2 contrast, four-way licensing (marks, content, fonts, code/tokens), DTCG/CSS/`DESIGN.md` contract drift, round-trip `diff-tokens`, draft isolation (`strip`), asset scanning, Chromium screenshots (`snapshot`), safe kit packaging (`build`), and an 8-tool stdio MCP server.
+- **Zero-dependency Python 3.8+ tooling**: optional CLI checks for WCAG 2.2 contrast, four-way licensing (marks, content, fonts, code/tokens), verified open-source font discovery & sampled contour comparison (`fonts`, `compare-fonts`), DTCG/CSS/`DESIGN.md` contract drift, round-trip `diff-tokens`, draft isolation (`strip`), asset scanning, Chromium screenshots (`snapshot`), safe kit packaging (`build`), and an 8-tool stdio MCP server.
 
 ## Run Local Checks
 
 ```sh
 python -B -X utf8 tools/vintelligence.py contract templates --strict
 python -B -X utf8 tools/vintelligence.py contract examples/minimal --strict
-python -B -X utf8 tools/vintelligence.py diff-tokens base/tokens.dtcg.json incoming/tokens.dtcg.json
+python -B -X utf8 tools/vintelligence.py diff-tokens templates/tokens.dtcg.json examples/minimal/tokens.dtcg.json
 python -B -X utf8 tools/vintelligence.py mcp --self-test
 python -B -X utf8 -m unittest discover -s tests -v
 ```
@@ -47,6 +47,9 @@ See [tools/README.md](tools/README.md) for the full CLI reference and lenient vs
 | Starter contract templates | [DESIGN.md](templates/DESIGN.md) · [tokens.dtcg.json](templates/tokens.dtcg.json) · [components.manifest.json](templates/components.manifest.json) |
 | Minimal strict-passing example | [examples/minimal](examples/minimal/) |
 | Cross-harness evaluation tasks (ZH) | [docs/07-rehearsal.md](docs/07-rehearsal.md) |
+| Blindspot catalog & scale filtering (ZH) | [catalog/blindspots.json](catalog/blindspots.json) (78 items; `solo` checks 12 core items) |
+| Verified open-source font catalog & counterfeit denylist | [catalog/open-fonts.json](catalog/open-fonts.json) (primary-source verified families, RFN status & anti-rename protocol) |
+| Repository conventions & guardrails (ZH) | [AGENTS.md](AGENTS.md) |
 
 ## Project Data & Licensing
 

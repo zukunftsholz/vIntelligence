@@ -274,3 +274,394 @@ class ToolsAndRoundtripTest(unittest.TestCase):
             rendered = build_kit._inline_local_images(html_in, ed)
         self.assertNotIn("data:image/svg+xml;base64,", rendered)
         self.assertIn('src="mark.svg"', rendered)
+
+    def test_strip_preserves_suffixed_cjk_fonts_and_skips_prose_colon(self):
+        draft = self.work / "draft_cjk.md"
+        draft.write_text(
+            "正文：我们的愿景是让每个开源社区都有清晰的规范。\n"
+            "正文字体：思源黑体 CN\n"
+            "中文字体：苹方\n"
+            "标题字体：阿里巴巴普惠体 2.0\n"
+            "正文使用 霞鹜文楷 GB\n",
+            encoding="utf-8",
+        )
+        anchors = vintelligence.strip_cmd(draft, self.work / "strip_cjk")
+        for expected in ("思源黑体 CN", "苹方", "阿里巴巴普惠体 2.0", "霞鹜文楷 GB"):
+            self.assertIn(expected, anchors["fonts"])
+        self.assertFalse(any("愿景" in f for f in anchors["fonts"]))
+
+    def test_triage_split_guards_and_malformed_inputs_exit_cleanly(self):
+        brand_path = self.work / "brand.json"
+        data = json.loads((ROOT / "templates/brand.json").read_text(encoding="utf-8"))
+        for dom in ("LOGO", "COL", "TYP", "VOI"):
+            data["identity"][dom] = [{"id": f"{dom}-01", "tier": "invariant", "rule": "保留原件", "test": "核对原件", "source": "A1"}]
+        data["assets"]["contrast_pairs"] = [{"fg": "#000000", "bg": "#FFFFFF"}]
+        data["intent"]["audiences"] = [{"who": "contributors"}]  # lenient: no mandatory id on audiences
+        brand_path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
+        ledger = self.work / "ledger.json"
+        ledger.write_text(json.dumps({
+            "$spec": "vintelligence-residue/1.0",
+            "brand": "brand.json",
+            "items": [
+                {"id": "F001", "section": "S", "text": "复合句", "bucket": "BRAND", "status": "open", "refs": [], "note": ""},
+                {"id": "F001a", "section": "S", "text": "已存在", "bucket": "BRAND", "status": "open", "refs": [], "note": ""},
+            ],
+            "blindspots": {},
+        }, ensure_ascii=False), encoding="utf-8")
+
+        def run_triage(*args, expected=0):
+            proc = subprocess.run(
+                [sys.executable, "-B", "-X", "utf8", str(ROOT / "tools/triage.py"), *args],
+                capture_output=True, encoding="utf-8",
+            )
+            self.assertEqual(proc.returncode, expected, proc.stdout + proc.stderr)
+            self.assertNotIn("Traceback", proc.stderr)
+            return proc
+
+        run_triage("status", str(ledger), expected=0)
+        run_triage("split", str(ledger), "F001", "子句一", "子句二", expected=0)
+        loaded = json.loads(ledger.read_text(encoding="utf-8"))
+        ids = [it["id"] for it in loaded["items"]]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertIn("F001b", ids)
+        self.assertIn("F001c", ids)
+        # Re-splitting an already split fragment must fail cleanly
+        run_triage("split", str(ledger), "F001", "再拆", expected=2)
+
+        # Malformed ledger fails cleanly with code 2 and no traceback
+        bad_ledger = self.work / "bad_ledger.json"
+        bad_ledger.write_text(json.dumps({"brand": "brand.json", "items": [{"id": 123}], "blindspots": {}}), encoding="utf-8")
+        run_triage("status", str(bad_ledger), expected=2)
+
+    def test_snapshot_targets_prioritizes_motion_specimen_and_atomic_save(self):
+        from tools import vintelligence_io
+
+        ed = self.work / "ed"
+        ed.mkdir()
+        for name in ("compare.html", "motion-specimen.html", "brand-book.html", "deck-specimen.html"):
+            (ed / name).write_text("<p>x</p>", encoding="utf-8")
+        ordered = [p.name for p in snapshot.targets(ed)]
+        self.assertEqual(ordered, ["deck-specimen.html", "brand-book.html", "motion-specimen.html", "compare.html"])
+
+        target = self.work / "state.json"
+        vintelligence_io.save(target, {"v": 1})
+        vintelligence_io.save(target, {"v": 2})
+        self.assertEqual(vintelligence_io.load(target), {"v": 2})
+        self.assertEqual([p.name for p in self.work.glob("*.tmp")], [])
+
+    def test_open_fonts_catalog_integrity_and_no_denylist_overlap(self):
+        import re as _re
+        from tools import validate
+
+        raw = (ROOT / "catalog/open-fonts.json").read_bytes()
+        self.assertFalse(raw.startswith(b"\xef\xbb\xbf"), "open-fonts.json must not contain UTF-8 BOM")
+        cat = json.loads(raw.decode("utf-8"))
+        self.assertEqual(cat["$spec"], "vintelligence-open-fonts/1.0")
+        self.assertGreaterEqual(len(cat["fonts"]), 200)
+        self.assertGreaterEqual(len(cat["denylist"]), 15)
+        self.assertGreaterEqual(len(cat["trusted_foundries"]), 10)
+        roles = set(cat["role_order"])
+
+        def norm(s):
+            return _re.sub(r"[\s_\-]+", "", s).lower()
+
+        denied_keys = {norm(k) for item in cat["denylist"] for k in [item["family"], *item.get("aliases", [])]}
+        seen = set()
+        for item in cat["fonts"]:
+            nk = norm(item["family"])
+            self.assertNotIn(nk, seen, f"duplicate family: {item['family']}")
+            seen.add(nk)
+            self.assertNotIn(nk, denied_keys, f"denylist overlap: {item['family']}")
+            self.assertIn(item["role"], roles, item["family"])
+            self.assertTrue(validate.OPEN_FONT_SPDX_RE.fullmatch(item["spdx"]), item)
+            self.assertTrue(item["upstream_url"].startswith("https://"), item)
+            self.assertTrue(item["scripts"] and item["mood"], item)
+
+    def test_dam_opentype_binary_parser_and_counterfeit_detection(self):
+        import zlib
+
+        def make_name_table(records):
+            str_blob = bytearray()
+            recs = bytearray()
+            for nid, text in records.items():
+                enc = text.encode("utf-16-be")
+                recs += struct.pack(">HHHHHH", 3, 1, 0x0409, nid, len(enc), len(str_blob))
+                str_blob += enc
+            str_off = 6 + len(recs)
+            return struct.pack(">HHH", 0, len(records), str_off) + bytes(recs) + bytes(str_blob)
+
+        def make_os2_table(vendor_id):
+            buf = bytearray(68)
+            buf[58:62] = vendor_id.encode("ascii").ljust(4, b" ")[:4]
+            return bytes(buf)
+
+        def make_ttf(name_recs, vendor_id):
+            tables = [(b"OS/2", make_os2_table(vendor_id)), (b"name", make_name_table(name_recs))]
+            offset = 12 + len(tables) * 16
+            directory = bytearray()
+            body = bytearray()
+            for tag, data in tables:
+                directory += struct.pack(">4sIII", tag, 0, offset, len(data))
+                pad = (-len(data)) % 4
+                body += data + b"\x00" * pad
+                offset += len(data) + pad
+            return struct.pack(">4sHHHH", b"\x00\x01\x00\x00", len(tables), 0, 0, 0) + bytes(directory) + bytes(body)
+
+        def make_woff(name_recs, vendor_id):
+            tables = [(b"OS/2", make_os2_table(vendor_id)), (b"name", make_name_table(name_recs))]
+            offset = 44 + len(tables) * 20
+            directory = bytearray()
+            body = bytearray()
+            for tag, data in tables:
+                comp = zlib.compress(data)
+                stored = comp if len(comp) < len(data) else data
+                directory += struct.pack(">4sIIII", tag, offset, len(stored), len(data), 0)
+                pad = (-len(stored)) % 4
+                body += stored + b"\x00" * pad
+                offset += len(stored) + pad
+            hdr = struct.pack(">4s4sIHHIHHIIIII", b"wOFF", b"\x00\x01\x00\x00", offset, len(tables), 0, 0, 1, 0, 0, 0, 0, 0, 0)
+            return hdr + bytes(directory) + bytes(body)
+
+        fdir = self.work / "fonts"
+        fdir.mkdir()
+        # 1) Genuine OFL-1.1 TTF
+        (fdir / "good-libre.ttf").write_bytes(make_ttf({
+            0: "Copyright 2025 Libre Authors",
+            1: "Good Libre",
+            13: "This Font Software is licensed under the SIL Open Font License, Version 1.1.",
+            14: "https://scripts.sil.org/OFL",
+        }, "GOOG"))
+        # 2) Renamed counterfeit TTF: filename looks open, binary leaks Founder vendor & proprietary copyright
+        (fdir / "fake-open-sans.ttf").write_bytes(make_ttf({
+            0: "Copyright 2024 Beijing Founder Electronics Co. Ltd. All Rights Reserved.",
+            1: "FZHei-B01",
+            13: "Proprietary commercial EULA at https://www.foundertype.com",
+        }, "FZ  "))
+        # 3) Tricky Arial-style proprietary font: copyright mentions MIT for one script table, license_description is MS EULA
+        (fdir / "renamed-arial.woff").write_bytes(make_woff({
+            0: "Monotype All Rights Reserved. Hebrew layout logic under MIT License.",
+            1: "Arial",
+            13: "Microsoft supplied font. You may use this font as permitted by Microsoft license terms.",
+        }, "TMC "))
+
+        brand = {"governance": {"assets_license": {"fonts": "OFL-1.1"}}}
+        inv = dam.scan_assets(fdir, brand)
+        by_path = {it["path"]: it for it in inv["items"]}
+        self.assertEqual(by_path["good-libre.ttf"]["font_metadata"]["detected_license"], "OFL-1.1")
+        self.assertEqual(by_path["fake-open-sans.ttf"]["font_metadata"]["vendor_id"], "FZ")
+        self.assertEqual(by_path["fake-open-sans.ttf"]["font_metadata"]["detected_license"], "proprietary-hint")
+        self.assertEqual(by_path["renamed-arial.woff"]["font_metadata"]["container"], "woff")
+        self.assertEqual(by_path["renamed-arial.woff"]["font_metadata"]["detected_license"], "proprietary-hint")
+
+        joined_warns = "\n".join(inv["warnings"])
+        self.assertNotIn("good-libre.ttf", joined_warns)
+        self.assertIn("fake-open-sans.ttf", joined_warns)
+        self.assertIn("achVendID='FZ'", joined_warns)
+        self.assertIn("renamed-arial.woff", joined_warns)
+        self.assertIn("Arial", joined_warns)
+
+    def test_dam_multilang_forensic_leaks_and_wiped_cjk_heuristics(self):
+        def pack_ttf(tables):
+            offset = 12 + len(tables) * 16
+            directory, body = bytearray(), bytearray()
+            for tag, data in tables:
+                directory += struct.pack(">4sIII", tag, 0, offset, len(data))
+                pad = (-len(data)) % 4
+                body += data + b"\x00" * pad
+                offset += len(data) + pad
+            return struct.pack(">4sHHHH", b"\x00\x01\x00\x00", len(tables), 0, 0, 0) + bytes(directory) + bytes(body)
+
+        def pack_name(records):
+            # records: list of (plat, enc, lang, nid, text)
+            str_blob, recs = bytearray(), bytearray()
+            for plat, enc, lang, nid, text in records:
+                raw = text.encode("utf-16-be")
+                recs += struct.pack(">HHHHHH", plat, enc, lang, nid, len(raw), len(str_blob))
+                str_blob += raw
+            return struct.pack(">HHH", 0, len(records), 6 + len(recs)) + bytes(recs) + bytes(str_blob)
+
+        def pack_os2(vendor):
+            buf = bytearray(68)
+            buf[58:62] = vendor.encode("ascii").ljust(4, b" ")[:4]
+            return bytes(buf)
+
+        def pack_maxp(num_glyphs):
+            return struct.pack(">IH", 0x00010000, num_glyphs)
+
+        def pack_head(upem=1000, created_sec=3800000000, modified_sec=3820000000):
+            buf = bytearray(54)
+            struct.pack_into(">H", buf, 18, upem)
+            struct.pack_into(">qq", buf, 20, created_sec, modified_sec)
+            return bytes(buf)
+
+        # 1) Half-wiped rename: English claims OFL-1.1, but zh-CN nameID=7/11 still leaks Tsanger/仓耳
+        half_wiped = self.work / "half-wiped.ttf"
+        half_wiped.write_bytes(pack_ttf([
+            (b"OS/2", pack_os2("UKWN")),
+            (b"head", pack_head()),
+            (b"maxp", pack_maxp(7000)),
+            (b"name", pack_name([
+                (3, 1, 0x0409, 1, "Tinglu WenKai"),
+                (3, 1, 0x0409, 13, "SIL Open Font License, Version 1.1"),
+                (3, 1, 0x0804, 7, "北京仓耳文字技术有限公司商标"),
+                (3, 1, 0x0804, 11, "https://www.tsanger.cn"),
+            ])),
+        ]))
+        m_half = dam.font_info(half_wiped)
+        self.assertEqual(m_half["num_glyphs"], 7000)
+        self.assertTrue(m_half["created"].startswith("20"))
+        self.assertTrue(any("仓耳" in lk for lk in m_half.get("forensic_leaks", [])))
+        issues_half = dam.audit_font_metadata(m_half, declared_license="OFL-1.1")
+        self.assertTrue(any("leftover commercial foundry strings" in s for s in issues_half), issues_half)
+
+        # 2) Fully wiped CJK-scale binary with mimic suffix and zero upstream CJK base attribution
+        wiped = self.work / "wiped-cjk.ttf"
+        wiped.write_bytes(pack_ttf([
+            (b"OS/2", pack_os2("UKWN")),
+            (b"head", pack_head()),
+            (b"maxp", pack_maxp(6800)),
+            (b"name", pack_name([
+                (3, 1, 0x0409, 1, "汀鹭文楷 GB"),
+                (3, 1, 0x0409, 0, "Copyright 2026 Anonymous"),
+                (3, 1, 0x0409, 13, "SIL Open Font License, Version 1.1"),
+            ])),
+        ]))
+        m_wiped = dam.font_info(wiped)
+        issues_wiped = dam.audit_font_metadata(m_wiped, declared_license="OFL-1.1")
+        self.assertTrue(any("unlisted large glyph set" in s for s in issues_wiped), issues_wiped)
+        self.assertTrue(any("open-source CJK naming suffix" in s for s in issues_wiped), issues_wiped)
+
+        # 3) Legitimate unlisted CJK derivative citing Source Han in copyright should NOT trigger the L2 unprovenanced warning
+        legit_deriv = self.work / "legit-deriv.ttf"
+        legit_deriv.write_bytes(pack_ttf([
+            (b"OS/2", pack_os2("UKWN")),
+            (b"head", pack_head()),
+            (b"maxp", pack_maxp(7000)),
+            (b"name", pack_name([
+                (3, 1, 0x0409, 1, "Community Kai Sans"),
+                (3, 1, 0x0409, 0, "Derived from Source Han Sans. SIL Open Font License 1.1."),
+                (3, 1, 0x0409, 13, "SIL Open Font License, Version 1.1"),
+            ])),
+        ]))
+        m_legit = dam.font_info(legit_deriv)
+        self.assertTrue(m_legit.get("cites_open_cjk_base"))
+        self.assertEqual(dam.audit_font_metadata(m_legit, declared_license="OFL-1.1"), [])
+
+    def test_dam_compare_fonts_stratified_sampling_and_rescaled_clone(self):
+        import zlib
+
+        def build_synthetic_font(glyph_specs, upem=1000, as_woff=False):
+            # glyph_specs: list of (codepoint, adv_ratio, bbox_ratios, contour_pts_tuple)
+            # gid 0 is .notdef (empty)
+            num_glyphs = 1 + len(glyph_specs)
+            glyf_buf = bytearray()
+            loca_offs = [0, 0]  # gid 0 empty
+            hmtx_buf = bytearray(struct.pack(">Hh", upem, 0))
+            cmap_groups = []
+
+            for idx, (cp, adv_r, bbox_r, pts_tuple) in enumerate(glyph_specs, 1):
+                adv = int(round(adv_r * upem))
+                xmin, ymin, xmax, ymax = [int(round(v * upem)) for v in bbox_r]
+                hmtx_buf += struct.pack(">Hh", adv, xmin)
+                cmap_groups.append((cp, cp, idx))
+                n_contours = len(pts_tuple)
+                rec = bytearray(struct.pack(">hhhhh", n_contours, xmin, ymin, xmax, ymax))
+                end_idx = -1
+                for cnt in pts_tuple:
+                    end_idx += cnt
+                    rec += struct.pack(">H", end_idx)
+                rec += struct.pack(">H", 0)  # instructionLength = 0
+                while len(rec) % 4:
+                    rec += b"\x00"
+                glyf_buf += rec
+                loca_offs.append(len(glyf_buf))
+
+            head = bytearray(54)
+            struct.pack_into(">H", head, 18, upem)
+            struct.pack_into(">h", head, 50, 1)  # indexToLocFormat = 1 (long 32-bit offsets)
+            hhea = bytearray(36)
+            struct.pack_into(">H", hhea, 34, num_glyphs)
+            maxp = struct.pack(">IH", 0x00010000, num_glyphs)
+            loca = b"".join(struct.pack(">I", o) for o in loca_offs)
+            cmap_sub = struct.pack(">HHIII", 12, 0, 16 + len(cmap_groups) * 12, 0, len(cmap_groups))
+            for s_cc, e_cc, gid in cmap_groups:
+                cmap_sub += struct.pack(">III", s_cc, e_cc, gid)
+            cmap = struct.pack(">HH", 0, 1) + struct.pack(">HHI", 3, 10, 12) + cmap_sub
+
+            tables = [
+                (b"cmap", cmap), (b"glyf", bytes(glyf_buf)), (b"head", bytes(head)),
+                (b"hhea", bytes(hhea)), (b"hmtx", bytes(hmtx_buf)), (b"loca", loca), (b"maxp", maxp),
+            ]
+            if as_woff:
+                offset = 44 + len(tables) * 20
+                directory, body = bytearray(), bytearray()
+                for tag, data in tables:
+                    comp = zlib.compress(data)
+                    stored = comp if len(comp) < len(data) else data
+                    directory += struct.pack(">4sIIII", tag, offset, len(stored), len(data), 0)
+                    pad = (-len(stored)) % 4
+                    body += stored + b"\x00" * pad
+                    offset += len(stored) + pad
+                hdr = struct.pack(">4s4sIHHIHHIIIII", b"wOFF", b"\x00\x01\x00\x00", offset, len(tables), 0, 0, 1, 0, 0, 0, 0, 0, 0)
+                return hdr + bytes(directory) + bytes(body)
+
+            offset = 12 + len(tables) * 16
+            directory, body = bytearray(), bytearray()
+            for tag, data in tables:
+                directory += struct.pack(">4sIII", tag, 0, offset, len(data))
+                pad = (-len(data)) % 4
+                body += data + b"\x00" * pad
+                offset += len(data) + pad
+            return struct.pack(">4sHHHH", b"\x00\x01\x00\x00", len(tables), 0, 0, 0) + bytes(directory) + bytes(body)
+
+        # 60 CJK + 30 Latin glyphs with distinct contour topologies
+        base_specs = []
+        for i in range(30):
+            base_specs.append((0x0041 + i, 0.55 + (i % 5) * 0.04, (0.05, 0.0, 0.50, 0.72), (10 + i % 4, 6 + i % 3)))
+        for i in range(60):
+            base_specs.append((0x4E00 + i, 1.0, (0.06 + (i % 4) * 0.01, -0.08, 0.92, 0.84), (12 + i % 5, 18 + i % 7, 9 + i % 3)))
+
+        distinct_specs = []
+        for i in range(30):
+            distinct_specs.append((0x0041 + i, 0.68, (0.12, -0.05, 0.62, 0.68), (22, 14, 8)))
+        for i in range(60):
+            # Identical 1.0 em CJK advance width, completely different contours & bbox
+            distinct_specs.append((0x4E00 + i, 1.0, (0.15, 0.02, 0.82, 0.75), (25, 11, 16, 7)))
+
+        hybrid_specs = [base_specs[i] if i % 2 == 0 else distinct_specs[i] for i in range(len(base_specs))]
+
+        ref_ttf = self.work / "ref.ttf"
+        clone_rescaled_ttf = self.work / "clone_2048.ttf"
+        distinct_ttf = self.work / "distinct.ttf"
+        hybrid_ttf = self.work / "hybrid.ttf"
+        clone_woff = self.work / "clone.woff"
+
+        ref_ttf.write_bytes(build_synthetic_font(base_specs, upem=1000))
+        clone_rescaled_ttf.write_bytes(build_synthetic_font(base_specs, upem=2048))
+        distinct_ttf.write_bytes(build_synthetic_font(distinct_specs, upem=1000))
+        hybrid_ttf.write_bytes(build_synthetic_font(hybrid_specs, upem=1000))
+        clone_woff.write_bytes(build_synthetic_font(base_specs, upem=2048, as_woff=True))
+
+        # 1) UPM-rescaled clone detected at 100% topology match with 80/20 CJK stratified sampling
+        r_clone = dam.compare_fonts(clone_rescaled_ttf, ref_ttf, sample_size=25)
+        self.assertEqual(r_clone["method"], "ttf_glyf_topology_and_hmtx")
+        self.assertEqual(r_clone["sampled_glyphs"], 25)
+        self.assertEqual(r_clone["cjk_sampled"], 20)
+        self.assertEqual(r_clone["exact_topology_match_rate"], 1.0)
+        self.assertEqual(r_clone["verdict"], "high_similarity_suspected_clone")
+
+        # 2) Distinct geometry stays distinct even when CJK advance widths are all 1.0 em
+        r_dist = dam.compare_fonts(distinct_ttf, ref_ttf, sample_size=25)
+        self.assertEqual(r_dist["exact_topology_match_rate"], 0.0)
+        self.assertEqual(r_dist["verdict"], "distinct_geometry")
+
+        # 3) ~50% spliced hybrid flags partial overlap
+        r_hyb = dam.compare_fonts(hybrid_ttf, ref_ttf, sample_size=40)
+        self.assertEqual(r_hyb["verdict"], "partial_overlap_check_derivation")
+
+        # 4) WOFF 1.0 falls back cleanly to hmtx_metrics_only without full glyf decompression
+        r_woff = dam.compare_fonts(clone_woff, ref_ttf, sample_size=25)
+        self.assertEqual(r_woff["method"], "hmtx_metrics_only")
+        self.assertIsNone(r_woff["exact_topology_match_rate"])
+        self.assertEqual(r_woff["verdict"], "metrics_similar_verify_outlines")

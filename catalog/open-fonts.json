@@ -1,0 +1,5312 @@
+{
+  "$spec": "vintelligence-open-fonts/1.0",
+  "verified_at": "2026-12-31",
+  "note": "一手上游核验的真开源字体谱系目录（打破大模型默认 Inter/Noto 坍缩）+ 伪开源/非 DFSG 警示表 + 防专有改名洗白核验协议。收录范围仅限 OSI/FSF/DFSG 兼容开源许可，非穷举白名单；目录外真开源字可按 verification_protocol 核验后使用。",
+  "role_order": [
+    "editorial-serif",
+    "slab-serif",
+    "neo-grotesque",
+    "humanist-sans",
+    "geometric-sans",
+    "display",
+    "handwriting",
+    "mono",
+    "accessible",
+    "academic-math",
+    "cjk-sans",
+    "cjk-serif",
+    "cjk-kai",
+    "cjk-fangsong",
+    "cjk-display",
+    "cjk-mono",
+    "cjk-pixel",
+    "multilingual"
+  ],
+  "verification_protocol": {
+    "summary": "拒绝「免费商用即开源」混称，实行 T0–T3 信任分级与默认不信任策略，坚决过滤专有字体改名套壳与无清晰血缘的二进制搬运仓库。",
+    "trust_tiers": {
+      "T0": "已收录于本目录的一手核验真开源字族，可直接用于候选与正式发布。",
+      "T1": "目录外真开源字族：须在 brand.json 同时声明上游仓库/出处（source_url/source）与人工源码核验签章（source_verified: true 或 reviewed_by），确认具备真实可构建源工程或合法开源派生谱系且通过 dam.py 二进制体检。",
+      "T2": "未核验/仅二进制字体：探索期（seed/candidate）可暂标待核验，但 pilot/active 发布门禁默认告警/严格模式阻断；高信誉开源后缀仿名（如文楷/明朝/思源/更纱/仿宋）须按高风险重点审查。",
+      "T3": "命中 denylist 的非开源/非 DFSG/争议套壳字体：严禁声明为 OFL/Apache/MIT 等开源 SPDX，违者全阶段直接报错拦截。"
+    },
+    "four_gates": [
+      "1. 真实 OSI/FSF/DFSG 开源许可：仅接受 OFL-1.1（区分 RFN 与 no-RFN）、Apache-2.0、MIT、IPA、Bitstream-Vera、GPL+Font-Exception 等；免费商用专有 EULA（如鸿蒙/MiSans/OPPO Sans/阿里巴巴普惠体/方正免费）与非 DFSG 定制许可（如 UFL-1.0、仓耳免费定制条款）一律不视为开源字体。",
+      "2. 可追溯的一手上游与可构建源码：核对官方字厂/项目仓库的 LICENSE/OFL.txt 与真实源文件（.glyphs/.ufo/.sfd/.designspace/构建脚本）及跨月提交史；拒绝无源二进制搬运仓。",
+      "3. 防专有字体改名洗白红旗：警惕(a) 仅贴空白/模板 OFL.txt；(b) 匿名账号短期宣称「零起点独立原创」6,763–27,000+ 完整汉字集却无开源派生母本与源工程；(c) 名字刻意模仿高信誉开源字族后缀；(d) 联网检索「<字体名> 版权/改名/抄袭/争议」发现社区举证。",
+      "4. 二进制取证与抽样轮廓比对：本地字体落盘后运行 assets scan（全平台/全语言 name 表 ID 0–17、OS/2.achVendID、maxp.numGlyphs 与 head 时间戳）；遇高度疑似深度洗白改名件时，运行 compare-fonts <嫌疑字> <疑似商业母本> 做分层抽样几何轮廓比对。"
+    ]
+  },
+  "pairing_archetypes": [
+    {
+      "id": "editorial-zine",
+      "mood": "独立出版 / 人文刊物（脱离 Inter+Noto 默认感）",
+      "display": "Fraunces",
+      "body": "Newsreader",
+      "mono": "Space Mono",
+      "cjk": "LXGW WenKai GB"
+    },
+    {
+      "id": "classical-archive",
+      "mood": "档案文献 / 公益年报 / 严肃纸书",
+      "display": "Instrument Serif",
+      "body": "Source Serif 4",
+      "mono": "Courier Prime",
+      "cjk": "Zhuque Fangsong"
+    },
+    {
+      "id": "civic-accessible",
+      "mood": "公共服务 / 公益无障碍 / 低视力友好",
+      "display": "Public Sans",
+      "body": "Atkinson Hyperlegible Next",
+      "mono": "Atkinson Hyperlegible Mono",
+      "cjk": "BIZ UDPGothic"
+    },
+    {
+      "id": "industrial-oss",
+      "mood": "硬核开源基础设施 / 工程文档",
+      "display": "IBM Plex Sans",
+      "body": "IBM Plex Sans",
+      "mono": "IBM Plex Mono",
+      "cjk": "Sarasa Gothic"
+    },
+    {
+      "id": "indie-poster",
+      "mood": "先锋社团 / 展览海报 / 强视觉记忆点",
+      "display": "Bricolage Grotesque",
+      "body": "Work Sans",
+      "mono": "Necto Mono",
+      "cjk": "Smiley Sans"
+    },
+    {
+      "id": "academic-stem",
+      "mood": "科研论文 / 开放数据 / 数学公式出版",
+      "display": "STIX Two Text",
+      "body": "Libertinus Serif",
+      "mono": "JuliaMono",
+      "cjk": "Source Han Serif"
+    },
+    {
+      "id": "traditional-book-hk-tw",
+      "mood": "传承字形 / 港台出版 / 古典明朝韵味",
+      "display": "EB Garamond",
+      "body": "Literata",
+      "mono": "Commit Mono",
+      "cjk": "I.Ming"
+    },
+    {
+      "id": "retro-hardware",
+      "mood": "极客硬件 / 独立游戏 / 复古像素展陈",
+      "display": "Silkscreen",
+      "body": "Space Grotesk",
+      "mono": "Drafting* Mono",
+      "cjk": "Ark Pixel"
+    }
+  ],
+  "trusted_foundries": [
+    {
+      "name": "Google Fonts (OFL / Apache only — exclude /ufl)",
+      "url": "https://github.com/google/fonts",
+      "focus": "多语种、可变字与出版衬线；核对目录须位于 ofl/ 或 apache/，避开 ufl/"
+    },
+    {
+      "name": "SIL International Writing Systems",
+      "url": "https://software.sil.org/fonts/",
+      "focus": "OFL-1.1 制定者，多语种学术、弱势文字与高易读无障碍字体权威"
+    },
+    {
+      "name": "Adobe Fonts Open Source",
+      "url": "https://github.com/adobe-fonts",
+      "focus": "Source Sans/Serif/Code 与 Source Han（思源）泛中日韩基石（注意 Source RFN）"
+    },
+    {
+      "name": "IBM Plex",
+      "url": "https://github.com/IBM/plex",
+      "focus": "多语种（拉丁/CJK/阿拉伯/希伯来/泰文）统一工业设计字族"
+    },
+    {
+      "name": "LXGW (落霞孤鹜)",
+      "url": "https://github.com/lxgw",
+      "focus": "高质量开源中文派生字族（文楷/新晰黑/新致宋/漫黑；逐项区分 OFL-1.1 与 IPA 许可）"
+    },
+    {
+      "name": "Atelier Anchor",
+      "url": "https://github.com/atelier-anchor",
+      "focus": "原创中文独立开源字体（得意黑 Smiley Sans 等）"
+    },
+    {
+      "name": "TrionesType (三垣字坊)",
+      "url": "https://github.com/TrionesType",
+      "focus": "原创开源中文仿宋（朱雀仿宋）等当代中文开源探索"
+    },
+    {
+      "name": "Chiron Fonts (昭源字库)",
+      "url": "https://github.com/chiron-fonts",
+      "focus": "香港繁体标准开源黑体与宋体（可变字重）"
+    },
+    {
+      "name": "Collletttivo",
+      "url": "https://github.com/collletttivo",
+      "focus": "意大利独立开源字厂，高艺术表现力海报与出版展示字"
+    },
+    {
+      "name": "Velvetyne Type Foundry",
+      "url": "https://velvetyne.fr/",
+      "focus": "法国非营利先锋开源字厂（Basteleur/Karrik/Compagnon/Avara 等），打破主流模板审美"
+    },
+    {
+      "name": "Indestructible Type*",
+      "url": "https://github.com/indestructible-type",
+      "focus": "Jost/Besley/Bodoni*/Drafting* Mono 等经典几何与制图开源复刻"
+    },
+    {
+      "name": "Open Foundry",
+      "url": "https://open-foundry.com/",
+      "focus": "精选独立开源展示与编辑字体策展平台（使用前仍须逐条核验一手仓库 OFL）"
+    },
+    {
+      "name": "Tunera Type Foundry",
+      "url": "https://tunera.xyz/",
+      "focus": "独立开源实验与现代展示字厂（下载前须核验一手许可文件）"
+    },
+    {
+      "name": "Omnibus-Type",
+      "url": "https://github.com/Omnibus-Type",
+      "focus": "阿根廷开源字厂（Archivo/Chivo/Asap/Saira/MuseoModerno/Rosario）"
+    },
+    {
+      "name": "Red Hat Brand & Liberation",
+      "url": "https://github.com/RedHatOfficial/RedHatFont",
+      "focus": "开源社区品牌字体与 Liberation 独立净室度量兼容开源替代"
+    },
+    {
+      "name": "Debian Fonts Team (DFSG)",
+      "url": "https://salsa.debian.org/fonts-team",
+      "focus": "经严格 DFSG 自由度与源码可构建审查的真开源字体基准参考"
+    }
+  ],
+  "denylist": [
+    {
+      "family": "HarmonyOS Sans",
+      "aliases": [
+        "鸿蒙黑体",
+        "HarmonyOS Sans SC",
+        "HarmonyOS Sans TC",
+        "HarmonyOS Sans Naskh"
+      ],
+      "kind": "proprietary-freeware",
+      "actual_license": "HarmonyOS Sans Fonts License (Proprietary EULA)",
+      "reason": "免费商用但属华为闭源专有协议，禁止修改字体文件与独立再分发，非 OSI/DFSG 开源字体"
+    },
+    {
+      "family": "MiSans",
+      "aliases": [
+        "小米兰亭",
+        "MiSans Global",
+        "MiSans Latin",
+        "MiSans TC",
+        "MiSans L3"
+      ],
+      "kind": "proprietary-freeware",
+      "actual_license": "MiSans Font Intellectual Property License (Proprietary EULA)",
+      "reason": "免费商用但属小米闭源专有协议，禁止修改、衍生与独立打包分发，非开源字体"
+    },
+    {
+      "family": "OPPO Sans",
+      "aliases": [
+        "OPPOSans",
+        "OPPO Sans 3.0",
+        "OPPO Sans 4.0"
+      ],
+      "kind": "proprietary-freeware",
+      "actual_license": "OPPO Sans Fonts License Agreement (Proprietary EULA)",
+      "reason": "免费商用但属 OPPO 闭源专有协议，禁止修改字体文件与独立再分发，非开源字体"
+    },
+    {
+      "family": "Alibaba PuHuiTi",
+      "aliases": [
+        "阿里巴巴普惠体",
+        "阿里巴巴普惠体 2.0",
+        "阿里巴巴普惠体 3.0",
+        "Alibaba PuHuiTi 2.0",
+        "Alibaba PuHuiTi 3.0"
+      ],
+      "kind": "proprietary-freeware",
+      "actual_license": "Alibaba Font Legal Notice (Proprietary EULA)",
+      "reason": "免费商用但属阿里巴巴闭源专有协议，明确禁止修改、逆向与独立再分发，非开源字体"
+    },
+    {
+      "family": "Alimama ShuHeiTi",
+      "aliases": [
+        "阿里妈妈数黑体",
+        "阿里妈妈东方大楷",
+        "阿里妈妈刀隶体",
+        "阿里妈妈灵动体",
+        "Alimama DongFangDaKai",
+        "Alimama DaoLiTi"
+      ],
+      "kind": "proprietary-freeware",
+      "actual_license": "Alimama Font Proprietary Freeware License",
+      "reason": "免费商用专有字体，无开源源码与自由修改再分发权，不得标为 OFL-1.1"
+    },
+    {
+      "family": "DingTalk JinBuTi",
+      "aliases": [
+        "钉钉进步体",
+        "DingTalk Sans"
+      ],
+      "kind": "proprietary-freeware",
+      "actual_license": "DingTalk Proprietary Freeware License",
+      "reason": "免费商用专有字体，非 OSI/DFSG 开源许可"
+    },
+    {
+      "family": "Founder Free Fonts",
+      "aliases": [
+        "方正黑体",
+        "方正书宋",
+        "方正仿宋",
+        "方正楷体",
+        "FZHei-B01",
+        "FZShuSong-Z01",
+        "FZFangSong-Z02",
+        "FZKai-Z03"
+      ],
+      "kind": "proprietary-freeware",
+      "actual_license": "Founder Commercial/Freeware EULA",
+      "reason": "方正免费四体属商业字厂专有免费授权（需登记/禁修改再分发），绝非开源字体"
+    },
+    {
+      "family": "TencentSans",
+      "aliases": [
+        "腾讯体",
+        "TTTGB"
+      ],
+      "kind": "proprietary-commercial",
+      "actual_license": "Tencent Proprietary Brand Typeface",
+      "reason": "腾讯企业专有品牌字体，禁止外部未授权使用与再分发"
+    },
+    {
+      "family": "Douyin Sans",
+      "aliases": [
+        "抖音美好体"
+      ],
+      "kind": "proprietary-freeware",
+      "actual_license": "ByteDance Proprietary Freeware EULA",
+      "reason": "免费商用专有协议，禁止修改与独立再分发，非开源字体"
+    },
+    {
+      "family": "HONOR Sans",
+      "aliases": [
+        "荣耀字体",
+        "Honor Sans"
+      ],
+      "kind": "proprietary-freeware",
+      "actual_license": "HONOR Proprietary Freeware EULA",
+      "reason": "免费商用专有协议，禁止修改与独立再分发，非开源字体"
+    },
+    {
+      "family": "vivo Sans",
+      "aliases": [
+        "vivo Type"
+      ],
+      "kind": "proprietary-freeware",
+      "actual_license": "vivo Proprietary Freeware EULA",
+      "reason": "免费商用专有协议，禁止修改与独立再分发，非开源字体"
+    },
+    {
+      "family": "Kingsoft Cloud Font",
+      "aliases": [
+        "金山云技术体"
+      ],
+      "kind": "proprietary-freeware",
+      "actual_license": "Kingsoft Cloud Proprietary Freeware EULA",
+      "reason": "免费商用专有协议，非 OSI/DFSG 开源字体"
+    },
+    {
+      "family": "Tsanger Commercial Fonts",
+      "aliases": [
+        "仓耳今楷",
+        "TsangerJinKai",
+        "仓耳玄三",
+        "仓耳舒黑",
+        "仓耳字库商业版"
+      ],
+      "kind": "proprietary-commercial",
+      "actual_license": "Tsanger Commercial Foundry License",
+      "reason": "仓耳今楷等属北京仓耳文字技术有限公司常规付费商业字库，绝非开源或免费字体；严防改名套壳冒充开源"
+    },
+    {
+      "family": "Tsanger Custom Free Fonts",
+      "aliases": [
+        "仓耳渔阳体",
+        "TsangerYuYangT",
+        "仓耳与墨",
+        "TsangerYuMo",
+        "仓耳舒圆体",
+        "TsangerShuYuanT",
+        "仓耳非白",
+        "TsangerFeiBai",
+        "仓耳周珂正大榜书",
+        "仓耳小丸子"
+      ],
+      "kind": "non-dfsg",
+      "actual_license": "Tsanger Custom Free Font EULA (non-OSI/non-DFSG)",
+      "reason": "仓耳 2020 年免费 6 套 22 款采用自定义协议，含用途/公序良俗条款且明文禁止以 OFL-1.1 等其他许可分发，不兼容 OSI/DFSG，不得标为 OFL-1.1"
+    },
+    {
+      "family": "Ubuntu",
+      "aliases": [
+        "Ubuntu Condensed",
+        "Ubuntu Light"
+      ],
+      "kind": "non-dfsg",
+      "actual_license": "UFL-1.0 (Ubuntu Font Licence 1.0)",
+      "reason": "Canonical UFL-1.0 含非自由限制且被 Debian 归入 non-free，不兼容 DFSG（推荐改用 IBM Plex Sans / Public Sans / Work Sans）"
+    },
+    {
+      "family": "Ubuntu Mono",
+      "aliases": [],
+      "kind": "non-dfsg",
+      "actual_license": "UFL-1.0 (Ubuntu Font Licence 1.0)",
+      "reason": "采用非 DFSG 的 UFL-1.0 许可（推荐改用 JetBrains Mono / IBM Plex Mono / Source Code Pro）"
+    },
+    {
+      "family": "Ubuntu Sans",
+      "aliases": [
+        "Ubuntu Sans Mono"
+      ],
+      "kind": "non-dfsg",
+      "actual_license": "UFL-1.0 (Ubuntu Font Licence 1.0)",
+      "reason": "经 google/fonts/ufl 一手核实仍为非 DFSG 的 UFL-1.0 许可，并非 OFL-1.1"
+    },
+    {
+      "family": "PingFang",
+      "aliases": [
+        "PingFang SC",
+        "PingFang TC",
+        "PingFang HK",
+        "苹方",
+        "蘋方"
+      ],
+      "kind": "proprietary-system",
+      "actual_license": "Apple Proprietary System Font",
+      "reason": "Apple 闭源系统字体，严禁打包再分发或嵌入 Web/PDF，GitHub 上常见改名搬运属侵权"
+    },
+    {
+      "family": "SF Pro",
+      "aliases": [
+        "SF Pro Display",
+        "SF Pro Text",
+        "SF Mono",
+        "SF Compact",
+        "San Francisco"
+      ],
+      "kind": "proprietary-system",
+      "actual_license": "Apple Proprietary System Font",
+      "reason": "Apple 闭源专有字体（仅限 Apple 平台开发样机），不得作开源字体声明或 Web 托管"
+    },
+    {
+      "family": "Microsoft YaHei",
+      "aliases": [
+        "微软雅黑",
+        "MS YaHei",
+        "SimSun",
+        "宋体",
+        "中易宋体",
+        "SimHei",
+        "黑体",
+        "中易黑体"
+      ],
+      "kind": "proprietary-system",
+      "actual_license": "Microsoft / Founder Proprietary System Font",
+      "reason": "Windows 闭源商业系统字体，不得再分发或冒充开源（开源替代：Noto Sans SC / Source Han Sans / LXGW Neo XiHei）"
+    },
+    {
+      "family": "Segoe UI",
+      "aliases": [
+        "Segoe UI Variable",
+        "Consolas",
+        "Calibri",
+        "Cambria"
+      ],
+      "kind": "proprietary-system",
+      "actual_license": "Microsoft Proprietary System Font",
+      "reason": "Microsoft 闭源系统字体，严禁再分发或标为开源"
+    },
+    {
+      "family": "Helvetica",
+      "aliases": [
+        "Helvetica Neue",
+        "Neue Haas Grotesk",
+        "Arial",
+        "Times New Roman",
+        "Futura",
+        "Gotham",
+        "Proxima Nova",
+        "Avenir",
+        "Circular"
+      ],
+      "kind": "proprietary-commercial",
+      "actual_license": "Commercial Proprietary Foundry License",
+      "reason": "商业闭源字体（开源替代：Inter / Liberation Sans / Jost / Plus Jakarta Sans / Libre Franklin）"
+    },
+    {
+      "family": "Berkeley Mono",
+      "aliases": [
+        "TX-02"
+      ],
+      "kind": "proprietary-commercial",
+      "actual_license": "U.S. Graphics Commercial Proprietary License",
+      "reason": "付费闭源商业等宽字，常被大模型误判为开源（开源替代：IBM Plex Mono / Commit Mono / Iosevka / JetBrains Mono）"
+    }
+  ],
+  "fonts": [
+    {
+      "family": "Alegreya",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Juan Pablo del Peral, HT Fonts",
+      "mood": "富有书法韵律与动感的文学衬线，兼有拉丁/希腊/西里尔",
+      "upstream_url": "https://github.com/googlefonts/Alegreya"
+    },
+    {
+      "family": "Brygada 1918",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Capitalics, Mateusz Machalski, Borys Kosmynka, Ania Wieluńska, Przemysław Hoffer",
+      "mood": "波兰历史金属活字数字化复兴，具独特东欧档案出版韵味",
+      "upstream_url": "https://github.com/googlefonts/Brygada-1918"
+    },
+    {
+      "family": "Crimson Pro",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Jacques Le Bailly",
+      "mood": "紧致匀称的传统书刊老式衬线，适合论文与年报正文",
+      "upstream_url": "https://github.com/googlefonts/CrimsonPro"
+    },
+    {
+      "family": "DM Serif Text",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "'Source'",
+      "role": "editorial-serif",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Colophon Foundry",
+      "mood": "紧凑清晰的编辑正文衬线，适合小字幅版面",
+      "upstream_url": "https://github.com/googlefonts/dm-fonts"
+    },
+    {
+      "family": "EB Garamond",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Georg Duffner, Octavio Pardo",
+      "mood": "经典文艺复兴加拉蒙复刻，典雅书卷气与学术出版首选",
+      "upstream_url": "https://github.com/octaviopardo/EBGaramond12"
+    },
+    {
+      "family": "Frank Ruhl Libre",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Hebr",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Yanek Iontef",
+      "mood": "希伯来文与拉丁文并重的高雅新闻书刊衬线",
+      "upstream_url": "https://github.com/googlefonts/frankruhllibre"
+    },
+    {
+      "family": "Fraunces",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Undercase Type, Phaedra Charles, Flavia Zimbardi",
+      "mood": "带柔化与歪斜轴的复古温柔衬线，极富独立出版性格",
+      "upstream_url": "https://github.com/undercasetype/Fraunces"
+    },
+    {
+      "family": "Gelasio",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Eben Sorkin",
+      "mood": "经典开源出版与长文衬线",
+      "upstream_url": "https://github.com/googlefonts/Gelasio"
+    },
+    {
+      "family": "IBM Plex Serif",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Plex\"",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mike Abbink, Bold Monday",
+      "mood": "工程与人文平衡的现代企业/技术出版衬线，与 Plex 家族严丝合缝",
+      "upstream_url": "https://github.com/googlefonts/plex"
+    },
+    {
+      "family": "Libre Baskerville",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Libre Baskerville",
+      "role": "editorial-serif",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Impallari Type",
+      "mood": "针对屏幕正文拓宽的巴斯克维尔过渡衬线，权威沉稳",
+      "upstream_url": "https://github.com/impallari/Libre-Baskerville"
+    },
+    {
+      "family": "Libre Caslon Text",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Pablo Impallari",
+      "mood": "经典英伦卡斯隆正文衬线，适合档案、法务与历史出版物",
+      "upstream_url": "https://github.com/thundernixon/Libre-Caslon"
+    },
+    {
+      "family": "Literata",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "TypeTogether",
+      "mood": "专为电子书长文调优的现代人文衬线，小字清晰耐读",
+      "upstream_url": "https://github.com/googlefonts/literata"
+    },
+    {
+      "family": "Lora",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Lora\"",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Cyreal",
+      "mood": "当代柔和书法笔触衬线，适合故事叙事与人文公益长文",
+      "upstream_url": "https://github.com/googlefonts/Lora-Cyrillic"
+    },
+    {
+      "family": "Merriweather",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Merriweather\"",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Sorkin Type",
+      "mood": "大 x-height 高屏显清晰度衬线，长文与窄屏均稳健",
+      "upstream_url": "https://github.com/googlefonts/Merriweather4"
+    },
+    {
+      "family": "Newsreader",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Production Type",
+      "mood": "数字报刊与长文阅读衬线，含光学字号轴，克制锐利",
+      "upstream_url": "https://github.com/googlefonts/Newsreader"
+    },
+    {
+      "family": "Noto Serif",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "经典开源出版与长文衬线",
+      "upstream_url": "https://github.com/notofonts/latin-greek-cyrillic"
+    },
+    {
+      "family": "Piazzolla",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Juan Pablo del Peral, HT Fonts",
+      "mood": "多语种媒体报刊衬线，大字重跨度适合复杂杂志层级",
+      "upstream_url": "https://github.com/googlefonts/piazzolla"
+    },
+    {
+      "family": "PT Serif",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"PT Sans\", \"PT Serif\" and \"ParaType\"",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "ParaType",
+      "mood": "经典开源出版与长文衬线",
+      "upstream_url": "https://github.com/googlefonts/ptserif"
+    },
+    {
+      "family": "Source Serif 4",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Frank Grießhammer",
+      "mood": "Adobe 出品的出版级全能衬线，字重与光学尺寸完备",
+      "upstream_url": "https://github.com/adobe-fonts/source-serif"
+    },
+    {
+      "family": "Spectral",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Production Type",
+      "mood": "屏印兼修的犀利现代衬线，高辨识度斜体与数据表格表现佳",
+      "upstream_url": "https://github.com/productiontype/Spectral"
+    },
+    {
+      "family": "Vollkorn",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Friedrich Althausen",
+      "mood": "敦厚扎实的德式日常书刊衬线，黑白复印不易断笔",
+      "upstream_url": "https://github.com/googlefonts/Vollkorn-Typeface"
+    },
+    {
+      "family": "Young Serif",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "editorial-serif",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Bastien Sozeau",
+      "mood": "饱满厚重的复古编辑衬线，杂志封面与大标题辨识度强",
+      "upstream_url": "https://github.com/googlefonts/YoungSerif"
+    },
+    {
+      "family": "Aleo",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "slab-serif",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Alessio Laiso",
+      "mood": "微圆角半人文方衬线，比传统机械方衬线更温和",
+      "upstream_url": "https://github.com/googlefonts/aleo"
+    },
+    {
+      "family": "Arvo",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "'Arvo'",
+      "role": "slab-serif",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Anton Koovit",
+      "mood": "几何等宽感粗壮方衬线，醒目海报与印件标题友好",
+      "upstream_url": "https://github.com/antonxheight/Arvo"
+    },
+    {
+      "family": "Besley",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "slab-serif",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Owen Earl",
+      "mood": "Clarendon 血统的复古粗衬线，工业与独立书店气质",
+      "upstream_url": "https://github.com/googlefonts/Besley"
+    },
+    {
+      "family": "Bitter",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Bitter Pro\"",
+      "role": "slab-serif",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Sol Matas",
+      "mood": "为屏幕阅读优化的温和方衬线，兼具编辑感与技术友好度",
+      "upstream_url": "https://github.com/googlefonts/BitterPro"
+    },
+    {
+      "family": "Roboto Slab",
+      "aliases": [],
+      "spdx": "Apache-2.0",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "slab-serif",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Christian Robertson",
+      "mood": "几何开放式机械方衬线，与人文无衬线混排自然",
+      "upstream_url": "https://github.com/googlefonts/robotoslab"
+    },
+    {
+      "family": "Zilla Slab",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "slab-serif",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Typotheque",
+      "mood": "Mozilla 委托设计的当代科技编辑方衬线，理性而有温度",
+      "upstream_url": "https://github.com/mozilla/zilla-slab"
+    },
+    {
+      "family": "Archivo",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Omnibus-Type",
+      "mood": "源自 19 世纪美式怪诞体，强冲击力新闻与印刷海报字体",
+      "upstream_url": "https://github.com/googlefonts/Archivo"
+    },
+    {
+      "family": "Barlow",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Jeremy Tribby",
+      "mood": "加州公路牌灵感微圆方无衬线，工业与交通视觉气质鲜明",
+      "upstream_url": "https://github.com/googlefonts/barlow"
+    },
+    {
+      "family": "Be Vietnam Pro",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Lâm Bảo, Tony Le, ViệtAnh Nguyễn",
+      "mood": "为越南语多音调符号精雕细琢的现代无衬线，拉丁部分同样利落",
+      "upstream_url": "https://github.com/googlefonts/BeVietnamPro"
+    },
+    {
+      "family": "Chivo",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Omnibus-Type",
+      "mood": "阿根廷 Omnibus-Type 出品的厚重有力新丑体，标题气场强",
+      "upstream_url": "https://github.com/googlefonts/Chivo"
+    },
+    {
+      "family": "Epilogue",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Tyler Finck, ETC",
+      "mood": "略带复古新闻风的稳健无衬线，从细到黑字重跨度大",
+      "upstream_url": "https://github.com/googlefonts/Epilogue"
+    },
+    {
+      "family": "Geist",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Andrés Briganti, Mateo Zaragoza, Guillermo Rauch, Evil Rabbit, José Rago, Facundo Santana",
+      "mood": "瑞士极简现代工程无衬线，干净克制",
+      "upstream_url": "https://github.com/googlefonts/geist-font"
+    },
+    {
+      "family": "Golos Text",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Alexandra Korolkova, Vitaly Kuzmin",
+      "mood": "为公共数字产品设计的清晰拉丁/西里尔无衬线",
+      "upstream_url": "https://github.com/googlefonts/golos-text"
+    },
+    {
+      "family": "Hanken Grotesk",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Alfredo Marco Pradil, Hanken Design Co.",
+      "mood": "均衡雅致的现代新丑体，比默认黑体更具设计感",
+      "upstream_url": "https://github.com/googlefonts/hanken-grotesk"
+    },
+    {
+      "family": "Hubot Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Hubot\"",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Tobias Bjerrome Ahlin, GitHub, Degarism Studio, Sebastian Carewe",
+      "mood": "GitHub 出品带机械几何方角的科技展示无衬线",
+      "upstream_url": "https://github.com/github/hubot-sans"
+    },
+    {
+      "family": "Instrument Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Rodrigo Fuenzalida, Jordan Egstad",
+      "mood": "紧致锋利的当代瑞士风无衬线，适合极简工程与设计工作室",
+      "upstream_url": "https://github.com/googlefonts/instrument-sans"
+    },
+    {
+      "family": "Inter",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Rasmus Andersson",
+      "mood": "高 x-height 屏显界面基准无衬线，清晰中性但易撞脸，宜配个性标题字",
+      "upstream_url": "https://github.com/googlefonts/inter"
+    },
+    {
+      "family": "Inter Tight",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Rasmus Andersson",
+      "mood": "收紧字距的 Inter 紧凑变体，适合大标题、表格与数据看板",
+      "upstream_url": "https://github.com/rsms/inter-gf-tight"
+    },
+    {
+      "family": "Karla",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Jonny Pinhorn",
+      "mood": "略带古怪亲和力的开源怪诞无衬线，独立杂志与社团常用",
+      "upstream_url": "https://github.com/googlefonts/karla"
+    },
+    {
+      "family": "Liberation Sans",
+      "aliases": [
+        "Liberation Serif",
+        "Liberation Mono",
+        "Liberation Fonts"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Liberation",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn",
+        "Cyrl",
+        "Grek",
+        "Hebr"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original clean-room metric-compatible (Red Hat / Ascender)",
+      "designer": "Steve Matteson / Red Hat",
+      "mood": "Red Hat 委托独立重绘的 Arial/Times/Courier 度量兼容真开源替代（非改名专有）",
+      "upstream_url": "https://github.com/liberationfonts/liberation-fonts"
+    },
+    {
+      "family": "Libre Franklin",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Impallari Type",
+      "mood": "经典 Franklin Gothic 开源复刻，美式报刊硬朗筋骨",
+      "upstream_url": "https://github.com/googlefonts/Libre-Franklin"
+    },
+    {
+      "family": "Mona Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Mona\"",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Tobias Bjerrome Ahlin, GitHub, Degarism Studio, Sebastian Carewe",
+      "mood": "GitHub 开源的宽幅可变工业无衬线，张力足、标题现代",
+      "upstream_url": "https://github.com/github/mona-sans"
+    },
+    {
+      "family": "Public Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "USWDS, Dan Williams, Pablo Impallari, Rodrigo Fuenzalida",
+      "mood": "美国联邦政府 USWDS 打造的公共服务无衬线，强中性、高权威",
+      "upstream_url": "https://github.com/googlefonts/public-sans"
+    },
+    {
+      "family": "Saira",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Omnibus-Type",
+      "mood": "方肩机械工业风宽幅字族，适合工程、硬件与数据标签",
+      "upstream_url": "https://github.com/googlefonts/Saira"
+    },
+    {
+      "family": "Schibsted Grotesk",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Bakken & Bæck, Henrik Kongsvoll",
+      "mood": "北欧报业集团开源的高易读现代新丑体，信息密度与气质兼得",
+      "upstream_url": "https://github.com/googlefonts/schibsted-grotesk"
+    },
+    {
+      "family": "Space Grotesk",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Florian Karsten",
+      "mood": "带独特技术切角与科技杂志性格的比例无衬线，标题极具记忆点",
+      "upstream_url": "https://github.com/floriankarsten/space-grotesk"
+    },
+    {
+      "family": "Work Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "neo-grotesque",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Wei Huang",
+      "mood": "源自早期哥特体的宽舒现代无衬线，大标题锐利、中字重亲和",
+      "upstream_url": "https://github.com/weiweihuanghuang/Work-Sans"
+    },
+    {
+      "family": "Archivo Black",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Omnibus-Type",
+      "mood": "清晰人文开源无衬线",
+      "upstream_url": "https://github.com/googlefonts/ArchivoBlack"
+    },
+    {
+      "family": "Asap",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Omnibus-Type",
+      "mood": "清晰人文开源无衬线",
+      "upstream_url": "https://github.com/Omnibus-Type/Asap"
+    },
+    {
+      "family": "Cabin",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Impallari Type, Rodrigo Fuenzalida",
+      "mood": "清晰人文开源无衬线",
+      "upstream_url": "https://github.com/googlefonts/Cabin"
+    },
+    {
+      "family": "Cantarell",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Dave Crossland",
+      "mood": "清晰人文开源无衬线",
+      "upstream_url": "https://github.com/googlefonts/cantarell"
+    },
+    {
+      "family": "Commissioner",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Kostas Bartsokas",
+      "mood": "含 Flair 衬线感渐变轴的多变人文无衬线，拉丁与西里尔俱佳",
+      "upstream_url": "https://github.com/googlefonts/Commissioner"
+    },
+    {
+      "family": "Exo 2",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Natanael Gama",
+      "mood": "清晰人文开源无衬线",
+      "upstream_url": "https://github.com/googlefonts/Exo-2.0"
+    },
+    {
+      "family": "Fira Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Carrois Apostrophe",
+      "mood": "Erik Spiekermann 为 Firefox OS 打造的精炼人文无衬线，辨识度高",
+      "upstream_url": "https://github.com/googlefonts/FiraGFVersion"
+    },
+    {
+      "family": "IBM Plex Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Plex\"",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mike Abbink, Bold Monday",
+      "mood": "融合机械严谨与人文开口的工业设计典范，多语种家族齐备",
+      "upstream_url": "https://github.com/googlefonts/plex"
+    },
+    {
+      "family": "IBM Plex Sans Condensed",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Plex\"",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mike Abbink, Bold Monday",
+      "mood": "窄体工程与数据表格无衬线，高信息密度版面利器",
+      "upstream_url": "https://github.com/googlefonts/plex"
+    },
+    {
+      "family": "Lato",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Lato\"",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Łukasz Dziedzic",
+      "mood": "半圆细节带来温暖稳重感的经典人文无衬线",
+      "upstream_url": "https://github.com/googlefonts/lato"
+    },
+    {
+      "family": "Montserrat",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Julieta Ulanovsky, Sol Matas, Juan Pablo del Peral, Jacques Le Bailly",
+      "mood": "清晰人文开源无衬线",
+      "upstream_url": "https://github.com/JulietaUla/Montserrat"
+    },
+    {
+      "family": "Mulish",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Vernon Adams, Cyreal, Jacques Le Bailly",
+      "mood": "清晰人文开源无衬线",
+      "upstream_url": "https://github.com/googlefonts/mulish"
+    },
+    {
+      "family": "Nunito Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Vernon Adams, Jacques Le Bailly, Manvel Shmavonyan, Alexei Vanyashin",
+      "mood": "均衡柔和的通用无衬线，适合公益教育与社区门户",
+      "upstream_url": "https://github.com/googlefonts/NunitoSans"
+    },
+    {
+      "family": "Onest",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Dmitri Voloshin, Andrey Kudryavtsev",
+      "mood": "为公共服务与电子政务设计的高清晰双语（拉丁+西里尔）无衬线",
+      "upstream_url": "https://github.com/simpals/onest"
+    },
+    {
+      "family": "Open Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Hebr",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Steve Matteson",
+      "mood": "极高开放字腔与跨介质稳定性的公共文档常青无衬线",
+      "upstream_url": "https://github.com/googlefonts/opensans"
+    },
+    {
+      "family": "Overpass",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Delve Withrington, Dave Bailey, Thomas Jockin",
+      "mood": "Red Hat 委托基于美国公路字体开发的开源交通/工程无衬线",
+      "upstream_url": "https://github.com/RedHatOfficial/Overpass"
+    },
+    {
+      "family": "PT Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"PT Sans\" and \"ParaType\"",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "ParaType",
+      "mood": "清晰人文开源无衬线",
+      "upstream_url": "https://github.com/googlefonts/ptsans"
+    },
+    {
+      "family": "Raleway",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Raleway\"",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Matt McInerney, Pablo Impallari, Rodrigo Fuenzalida",
+      "mood": "清晰人文开源无衬线",
+      "upstream_url": "https://github.com/theleagueof/raleway"
+    },
+    {
+      "family": "Sofia Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Lettersoup, Botio Nikoltchev, Ani Petrova",
+      "mood": "保加利亚西里尔与拉丁并重的高空间效率人文无衬线",
+      "upstream_url": "https://github.com/googlefonts/Sofia-Sans"
+    },
+    {
+      "family": "Source Sans 3",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "'Source'",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Paul D. Hunt",
+      "mood": "Adobe 首个开源人文无衬线，阅读舒适度极佳，文档站常青款",
+      "upstream_url": "https://github.com/adobe-fonts/source-sans"
+    },
+    {
+      "family": "Titillium Web",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Accademia di Belle Arti di Urbino",
+      "mood": "清晰人文开源无衬线",
+      "upstream_url": "https://github.com/googlefonts/titilliumweb"
+    },
+    {
+      "family": "Urbanist",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Corey Hu",
+      "mood": "清晰人文开源无衬线",
+      "upstream_url": "https://github.com/googlefonts/Urbanist"
+    },
+    {
+      "family": "Ysabeau",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "humanist-sans",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Christian Thalmann",
+      "mood": "以 Garamond 骨骼演绎的极高雅人文无衬线，兼具古典与现代",
+      "upstream_url": "https://github.com/googlefonts/Ysabeau"
+    },
+    {
+      "family": "Albert Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "geometric-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Andreas Rasmussen",
+      "mood": "丹麦极简几何无衬线，冷静克制、长短句皆利落",
+      "upstream_url": "https://github.com/googlefonts/Albert-Sans"
+    },
+    {
+      "family": "DM Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "geometric-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Colophon Foundry",
+      "mood": "低对比干净几何无衬线，适合简约标识与现代品牌文档",
+      "upstream_url": "https://github.com/googlefonts/dm-fonts"
+    },
+    {
+      "family": "Figtree",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "geometric-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Erik Kennedy",
+      "mood": "温和干净的现代几何无衬线，比纯几何体更有呼吸感",
+      "upstream_url": "https://github.com/googlefonts/figtree"
+    },
+    {
+      "family": "Geologica",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "geometric-sans",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Monokrom, Sindre Bremnes, Frode Helland",
+      "mood": "带 Crisp/Sharp 轴的多面几何无衬线，兼具温暖与锐利",
+      "upstream_url": "https://github.com/googlefonts/geologica"
+    },
+    {
+      "family": "Jost",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "geometric-sans",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Owen Earl",
+      "mood": "致敬 Futura 的真开源几何无衬线，替代闭源 Futura 首选",
+      "upstream_url": "https://github.com/googlefonts/Jost"
+    },
+    {
+      "family": "Manrope",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "geometric-sans",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mikhail Sharanda",
+      "mood": "半几何现代无衬线，数字等宽特性突出，适合工具与技术品牌",
+      "upstream_url": "https://github.com/googlefonts/manrope"
+    },
+    {
+      "family": "Outfit",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "geometric-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Smartsheet Inc, Rodrigo Fuenzalida",
+      "mood": "以品牌字标几何比例延展出的现代几何无衬线",
+      "upstream_url": "https://github.com/googlefonts/Outfit-Fonts"
+    },
+    {
+      "family": "Plus Jakarta Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "geometric-sans",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Tokotype",
+      "mood": "温润现代几何无衬线，兼具友好圆润与克制建筑感",
+      "upstream_url": "https://github.com/googlefonts/PlusJakartaSans"
+    },
+    {
+      "family": "Red Hat Display",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "geometric-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "MCKL",
+      "mood": "Red Hat 开源品牌大标题无衬线，现代开放社区标杆",
+      "upstream_url": "https://github.com/googlefonts/RedHatFont"
+    },
+    {
+      "family": "Red Hat Text",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "geometric-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "MCKL",
+      "mood": "Red Hat 开源品牌正文无衬线，比 Display 开口更舒展",
+      "upstream_url": "https://github.com/googlefonts/RedHatFont"
+    },
+    {
+      "family": "Rubik",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "geometric-sans",
+      "scripts": [
+        "Arab",
+        "Cyrl",
+        "Hebr",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Hubert and Fischer, Meir Sadan, Cyreal, Daniel Grumer, Omaima Dajani",
+      "mood": "微圆角友好几何无衬线，同步支持拉丁、希伯来与西里尔",
+      "upstream_url": "https://github.com/googlefonts/rubik"
+    },
+    {
+      "family": "Sora",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "geometric-sans",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Jonathan Barnbrook, Julián Moncada",
+      "mood": "低对比偏方正科技无衬线，兼具清晰数字与轻量未来感",
+      "upstream_url": "https://github.com/sora-xor/sora-font"
+    },
+    {
+      "family": "Abril Fatface",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Abril\" and \"Abril Fatface\"",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "TypeTogether",
+      "mood": "厚重高对比 19 世纪广告衬线，适合文化活动与海报主标题",
+      "upstream_url": "https://github.com/googlefonts/abrilfatface"
+    },
+    {
+      "family": "Anton",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Vernon Adams",
+      "mood": "传统广告黑体数字化，高冲击力单行巨幅标题",
+      "upstream_url": "https://github.com/googlefonts/AntonFont"
+    },
+    {
+      "family": "Bebas Neue",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Ryoichi Tsunekawa",
+      "mood": "全大写紧致展示无衬线，标语、徽章与海报错落排版利器",
+      "upstream_url": "https://github.com/googlefonts/Bebas-Neue"
+    },
+    {
+      "family": "Big Shoulders Display",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Patric King",
+      "mood": "芝加哥海报风极窄粗标题字，海报与数据大屏高密度标题利器",
+      "upstream_url": "https://github.com/googlefonts/big_shoulders"
+    },
+    {
+      "family": "Bodoni Moda",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Owen Earl",
+      "mood": "含光学尺寸轴的高对比迪多尼现代衬线，强烈建筑与时装刊气质",
+      "upstream_url": "https://github.com/googlefonts/Bodoni"
+    },
+    {
+      "family": "Bricolage Grotesque",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mathieu Triay",
+      "mood": "法式手工拼贴感怪诞可变无衬线，反 AI Slop 独立品牌利器",
+      "upstream_url": "https://github.com/googlefonts/bricolage"
+    },
+    {
+      "family": "Bungee",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "David Jonathan Ross",
+      "mood": "城市霓虹招牌灵感，原生支持垂直排版的厚重展示字",
+      "upstream_url": "https://github.com/googlefonts/Bungee"
+    },
+    {
+      "family": "Calistoga",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Yvonne Schüttler, Sorkin Type, Eben Sorkin",
+      "mood": "高表现力开源展示标题字",
+      "upstream_url": "https://github.com/googlefonts/Calistoga"
+    },
+    {
+      "family": "Climate Crisis",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Daniel Coull, Eino Korkala",
+      "mood": "按北极海冰融化年份设可变轴的气候公益概念展示字",
+      "upstream_url": "https://github.com/googlefonts/ClimateCrisis"
+    },
+    {
+      "family": "Cormorant Garamond",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Christian Thalmann",
+      "mood": "极高对比优雅展示衬线，只宜大标题与画册封面，勿作小正文",
+      "upstream_url": "https://github.com/googlefonts/Cormorant"
+    },
+    {
+      "family": "DM Serif Display",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "'Source'",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Colophon Foundry",
+      "mood": "高对比复古广告与刊头衬线，派生自 Source Serif",
+      "upstream_url": "https://github.com/googlefonts/dm-fonts"
+    },
+    {
+      "family": "Instrument Serif",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Rodrigo Fuenzalida, Jordan Egstad",
+      "mood": "高对比纤细修长的杂志标题衬线，适合大字首屏与封面",
+      "upstream_url": "https://github.com/googlefonts/instrument-serif"
+    },
+    {
+      "family": "Mazius Display",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original (Collletttivo)",
+      "designer": "Collletttivo",
+      "mood": "高反差雕塑感与戏剧斜体的独立艺术出版展示衬线",
+      "upstream_url": "https://github.com/collletttivo/mazius-display"
+    },
+    {
+      "family": "Ortica",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original (Collletttivo)",
+      "designer": "Benedetta Bovani / Collletttivo",
+      "mood": "带尖刺感与哥特浪漫张力的意大利独立开源展示衬线，文化与艺术海报极佳",
+      "upstream_url": "https://github.com/collletttivo/ortica"
+    },
+    {
+      "family": "Oswald",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Vernon Adams, Kalapi Gajjar, Cyreal",
+      "mood": "经典窄体 Alternate Gothic 数字化，新闻与数据看板标题经典",
+      "upstream_url": "https://github.com/googlefonts/OswaldFont"
+    },
+    {
+      "family": "Playfair Display",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Playfair Display\"",
+      "role": "display",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Claus Eggers Sørensen",
+      "mood": "高对比现代过渡展示衬线，戏剧化报刊标题感",
+      "upstream_url": "https://github.com/aaronbell/Playfair-Display"
+    },
+    {
+      "family": "Press Start 2P",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Press Start 2P\"",
+      "role": "display",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "CodeMan38",
+      "mood": "80 年代街机 8-bit 像素字，强复古游戏/硬件美学",
+      "upstream_url": "https://github.com/googlefonts/googlefontdirectory-hg"
+    },
+    {
+      "family": "Ribes",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original (Collletttivo)",
+      "designer": "Luigi Gorlero / Collletttivo",
+      "mood": "极窄高对比实验无衬线展示字，海报标题与刊物视觉锚点利器",
+      "upstream_url": "https://github.com/collletttivo/ribes"
+    },
+    {
+      "family": "Righteous",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Righteous\"",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Astigmatic",
+      "mood": "高表现力开源展示标题字",
+      "upstream_url": "https://github.com/librefonts/righteous"
+    },
+    {
+      "family": "Shrikhand",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Jonny Pinhorn",
+      "mood": "高表现力开源展示标题字",
+      "upstream_url": "https://github.com/jonpinhorn/shrikhand"
+    },
+    {
+      "family": "Silkscreen",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Jason Kottke",
+      "mood": "经典清晰像素等宽展示字，复古电子与游戏/极客主题",
+      "upstream_url": "https://github.com/googlefonts/silkscreen"
+    },
+    {
+      "family": "Special Elite",
+      "aliases": [],
+      "spdx": "Apache-2.0",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Astigmatic",
+      "mood": "做旧机械打字机字，适合档案、调查报告与独立刊物",
+      "upstream_url": "https://github.com/googlefonts/googlefontdirectory-hg"
+    },
+    {
+      "family": "Syne",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "verified_upstream_binary",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Bonjour Monde, Lucas Descroix, George Triantafyllakos",
+      "mood": "巴黎艺术中心委托的先锋艺术展示族，从常规到极宽风格强烈",
+      "upstream_url": "https://gitlab.com/bonjour-monde/fonderie/syne-typeface"
+    },
+    {
+      "family": "Unbounded",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "display",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "NaN",
+      "mood": "全球首个开源资助的宽幅复古未来展示字，极强辨识度",
+      "upstream_url": "https://github.com/googlefonts/unbounded"
+    },
+    {
+      "family": "Yeseva One",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Yeseva\"",
+      "role": "display",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Jovanny Lemonad",
+      "mood": "带柔和泪滴终端的优雅展示衬线，拉丁与西里尔俱佳",
+      "upstream_url": "https://github.com/alexeiva/yesevaone"
+    },
+    {
+      "family": "Caveat",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "handwriting",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Impallari Type",
+      "mood": "有机手写感开源标注/标题字",
+      "upstream_url": "https://github.com/googlefonts/caveat"
+    },
+    {
+      "family": "Patrick Hand",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "handwriting",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Patrick Wagesreiter",
+      "mood": "有机手写感开源标注/标题字",
+      "upstream_url": "https://github.com/googlefonts/patrickhand"
+    },
+    {
+      "family": "Permanent Marker",
+      "aliases": [],
+      "spdx": "Apache-2.0",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "handwriting",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Font Diner",
+      "mood": "有机手写感开源标注/标题字",
+      "upstream_url": "https://github.com/googlefonts/permanentmarker"
+    },
+    {
+      "family": "Shantell Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "handwriting",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Shantell Martin, Arrow Type, Anya Danilova",
+      "mood": "带弹跳与有机轴的清晰手写标注字，适合图注、工作坊与教育材料",
+      "upstream_url": "https://github.com/googlefonts/shantell-sans"
+    },
+    {
+      "family": "0xProto",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original",
+      "designer": "0xType",
+      "mood": "高度强调字符辨识度与柔和节奏的独立开源编程等宽字",
+      "upstream_url": "https://github.com/0xType/0xProto"
+    },
+    {
+      "family": "Anonymous Pro",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Anonymous Pro",
+      "role": "mono",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mark Simonson",
+      "mood": "极轻巧经典的开源代码与终端等宽字",
+      "upstream_url": "https://github.com/fontmgr/AnonymousPro"
+    },
+    {
+      "family": "Azeret Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Displaay, Martin Vácha",
+      "mood": "现代几何工业感等宽字，带鲜明科学仪器韵味",
+      "upstream_url": "https://github.com/googlefonts/Azeret"
+    },
+    {
+      "family": "Cascadia Code",
+      "aliases": [
+        "Cascadia Mono"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Cascadia Code",
+      "role": "mono",
+      "scripts": [
+        "Latn",
+        "Cyrl",
+        "Grek",
+        "Arab",
+        "Hebr"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "original (Microsoft)",
+      "designer": "Aaron Bell / Microsoft",
+      "mood": "温润流畅的开源终端与编程等宽字，草书斜体特色鲜明",
+      "upstream_url": "https://github.com/microsoft/cascadia-code"
+    },
+    {
+      "family": "Chivo Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Omnibus-Type",
+      "mood": "兼具厚重字重跨度的新丑风等宽字，适合数据大字与标签",
+      "upstream_url": "https://github.com/googlefonts/Chivo"
+    },
+    {
+      "family": "Commit Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "original",
+      "designer": "Eigil Nikolajsen",
+      "mood": "克制中性、支持智能字距补偿（Smart Kerning）的当代编程等宽字",
+      "upstream_url": "https://github.com/eigilnikolajsen/commit-mono"
+    },
+    {
+      "family": "Courier Prime",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Alan Dague-Greene",
+      "mood": "专为剧本与打字机档案重绘的高清开源等宽衬线",
+      "upstream_url": "https://github.com/googlefonts/CourierPrime"
+    },
+    {
+      "family": "Cousine",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Hebr",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Steve Matteson",
+      "mood": "与 Courier New 度量兼容的干净开源无衬线等宽字",
+      "upstream_url": "https://www.github.com/googlefonts/cousine"
+    },
+    {
+      "family": "DM Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Colophon Foundry",
+      "mood": "低对比柔和几何等宽字，适合极简 UI 标签与元信息",
+      "upstream_url": "https://github.com/googlefonts/dm-mono"
+    },
+    {
+      "family": "Drafting* Mono",
+      "aliases": [
+        "Drafting Mono"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "original (Indestructible Type)",
+      "designer": "Owen Earl / Indestructible Type",
+      "mood": "工程制图与建筑蓝图美学的开源等宽字体，非典型代码感极强",
+      "upstream_url": "https://github.com/indestructible-type/Drafting"
+    },
+    {
+      "family": "Fira Code",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "The Mozilla Foundation, Telefonica S.A., Nikita Prokopov",
+      "mood": "基于 Fira Mono 的开源编程连字等宽字",
+      "upstream_url": "https://github.com/googlefonts/FiraCode"
+    },
+    {
+      "family": "Fira Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Carrois Apostrophe",
+      "mood": "开源技术与代码等宽字",
+      "upstream_url": "https://github.com/googlefonts/FiraGFVersion"
+    },
+    {
+      "family": "Fragment Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Wei Huang, URW Design Studio",
+      "mood": "受 Helvetica 启发的瑞士中性风开源等宽字",
+      "upstream_url": "https://github.com/googlefonts/fragment-mono"
+    },
+    {
+      "family": "Geist Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Andrés Briganti, Mateo Zaragoza, Guillermo Rauch, Evil Rabbit, José Rago, Facundo Santana",
+      "mood": "极简几何现代工程等宽字，界面数据与代码标注利落",
+      "upstream_url": "https://github.com/googlefonts/geist-font"
+    },
+    {
+      "family": "Hack",
+      "aliases": [],
+      "spdx": "MIT",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn",
+        "Cyrl",
+        "Grek"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: Bitstream Vera Sans Mono / DejaVu (MIT + Bitstream-Vera)",
+      "designer": "Chris Simpkins / Source Foundry",
+      "mood": "大字腔、极简稳健的 MIT/Bitstream Vera 经典开源代码字",
+      "upstream_url": "https://github.com/source-foundry/Hack"
+    },
+    {
+      "family": "IBM Plex Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Plex\"",
+      "role": "mono",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mike Abbink, Bold Monday",
+      "mood": "优雅精准的工程等宽字，注释斜体与长表格可读性极佳",
+      "upstream_url": "https://github.com/googlefonts/plex"
+    },
+    {
+      "family": "Inconsolata",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Raph Levien",
+      "mood": "人文气质浓厚的经典印刷/代码开源等宽字",
+      "upstream_url": "https://github.com/googlefonts/Inconsolata"
+    },
+    {
+      "family": "Iosevka",
+      "aliases": [
+        "Iosevka Term",
+        "Iosevka Fixed"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn",
+        "Cyrl",
+        "Grek"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original (parametric code-built)",
+      "designer": "be5invis",
+      "mood": "窄幅高信息密度、完全由代码参数化生成的开源等宽与准等宽字族，支持深度定制",
+      "upstream_url": "https://github.com/be5invis/Iosevka"
+    },
+    {
+      "family": "JetBrains Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "JetBrains, Philipp Nurullin, Konstantin Bulenkov",
+      "mood": "高 x-height 开发者等宽字，斜体清晰，支持连字",
+      "upstream_url": "https://github.com/googlefonts/JetBrainsMono"
+    },
+    {
+      "family": "Maple Mono",
+      "aliases": [
+        "Maple Mono CN",
+        "Maple Mono NF"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn",
+        "Hans"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "original Latin + Resource Han Rounded CN (OFL-1.1)",
+      "designer": "subframe7536",
+      "mood": "微圆角带手写斜体的现代可变等宽字，提供 2:1 中文对齐版本",
+      "upstream_url": "https://github.com/subframe7536/maple-font"
+    },
+    {
+      "family": "Martian Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Roman Shamin, Evil Martians",
+      "mood": "Evil Martians 打造的紧凑高对比新丑风等宽字，信息密度极高",
+      "upstream_url": "https://github.com/googlefonts/mono"
+    },
+    {
+      "family": "Monaspace",
+      "aliases": [
+        "Monaspace Neon",
+        "Monaspace Argon",
+        "Monaspace Xenon",
+        "Monaspace Radon",
+        "Monaspace Krypton"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Monaspace (Neon/Argon/Xenon/Radon/Krypton)",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "original (Lettermatic for GitHub Next)",
+      "designer": "Lettermatic / GitHub Next",
+      "mood": "五种迥异性格（新丑/人文/衬线/手写/机械）可同屏混排的超级等宽字族",
+      "upstream_url": "https://github.com/githubnext/monaspace"
+    },
+    {
+      "family": "Necto Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original (Collletttivo)",
+      "designer": "Marco Goran Romano / Collletttivo",
+      "mood": "具意大利当代独立平面设计温度的个性等宽字，非典型极客模板感",
+      "upstream_url": "https://github.com/collletttivo/necto-mono"
+    },
+    {
+      "family": "Noto Sans Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "覆盖广泛的 Pan-Unicode 基础等宽字",
+      "upstream_url": "https://github.com/notofonts/latin-greek-cyrillic"
+    },
+    {
+      "family": "Recursive",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Arrow Type, Stephen Nixon",
+      "mood": "同时具备 Casual/Linear 与 Mono/Proportional 五轴的超级可变字",
+      "upstream_url": "https://github.com/googlefonts/recursive"
+    },
+    {
+      "family": "Red Hat Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "MCKL",
+      "mood": "与 Red Hat Display/Text 配套的开源技术文档等宽字",
+      "upstream_url": "https://github.com/googlefonts/RedHatFont"
+    },
+    {
+      "family": "Roboto Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Christian Robertson",
+      "mood": "清晰易读的通用文档与代码等宽字",
+      "upstream_url": "https://github.com/googlefonts/RobotoMono"
+    },
+    {
+      "family": "Source Code Pro",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "'Source'",
+      "role": "mono",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Paul D. Hunt",
+      "mood": "Adobe 出品的沉稳开源等宽字，无多余花哨，长文档代码首选",
+      "upstream_url": "https://github.com/adobe-fonts/source-code-pro"
+    },
+    {
+      "family": "Space Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Colophon Foundry",
+      "mood": "带复古科幻与编辑气质的展示级等宽字，技术海报/编号标牌极佳",
+      "upstream_url": "https://github.com/googlefonts/spacemono"
+    },
+    {
+      "family": "Spline Sans Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Eben Sorkin, Mirko Velimirović",
+      "mood": "现代技术品牌与终端标签感等宽字",
+      "upstream_url": "https://github.com/googlefonts/SplineSansMono"
+    },
+    {
+      "family": "Victor Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn",
+        "Cyrl",
+        "Grek"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original",
+      "designer": "Rune Bjørnerås",
+      "mood": "修长纤细、配连笔花体斜体的极客编程等宽字",
+      "upstream_url": "https://github.com/rubjo/victor-mono"
+    },
+    {
+      "family": "VT323",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "mono",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Peter Hull",
+      "mood": "开源技术与代码等宽字",
+      "upstream_url": "https://github.com/phoikoi/VT323"
+    },
+    {
+      "family": "Andika",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Andika\" and \"SIL\"",
+      "role": "accessible",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "SIL International",
+      "mood": "SIL 专为扫盲与初学阅读者设计的极简清晰无障碍无衬线",
+      "upstream_url": "https://github.com/googlefonts/font-andika"
+    },
+    {
+      "family": "Atkinson Hyperlegible",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "accessible",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Braille Institute, Applied Design Works, Elliott Scott, Megan Eiswerth, Linus Boman, Theodore Petrosky",
+      "mood": "盲文研究所打造，刻意拉开 I/l/1、O/0 等易混字形，无障碍首选",
+      "upstream_url": "https://github.com/googlefonts/atkinson-hyperlegible"
+    },
+    {
+      "family": "Atkinson Hyperlegible Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "accessible",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Braille Institute, Applied Design Works, Elliott Scott, Megan Eiswerth, Letters From Sweden",
+      "mood": "低视力友好的无障碍等宽字体，技术文档与公共系统首选",
+      "upstream_url": "https://github.com/googlefonts/atkinson-hyperlegible-next-mono"
+    },
+    {
+      "family": "Atkinson Hyperlegible Next",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "accessible",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Braille Institute, Applied Design Works, Elliott Scott, Megan Eiswerth, Letters From Sweden",
+      "mood": "Atkinson 无障碍字族升级可变版，扩展字重与字形覆盖",
+      "upstream_url": "https://github.com/googlefonts/atkinson-hyperlegible-next"
+    },
+    {
+      "family": "BIZ UDPGothic",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "accessible",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Type Bank Co., Morisawa Inc.",
+      "mood": "森泽开源的 UD 通用设计无障碍黑体，极高辨识度",
+      "upstream_url": "https://github.com/googlefonts/morisawa-biz-ud-gothic"
+    },
+    {
+      "family": "BIZ UDPMincho",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "accessible",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Type Bank Co., Morisawa Inc.",
+      "mood": "森泽开源的 UD 通用设计无障碍明朝，老年与低视力友好",
+      "upstream_url": "https://github.com/googlefonts/morisawa-biz-ud-mincho"
+    },
+    {
+      "family": "Intel One Mono",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Intel",
+      "role": "accessible",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original (Frere-Jones Type for Intel)",
+      "designer": "Frere-Jones Type / Intel",
+      "mood": "携手低视力开发者共创的高易读等宽字，标点与括号辨识度极佳",
+      "upstream_url": "https://github.com/intel/intel-one-mono"
+    },
+    {
+      "family": "Lexend",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "“RevReading Lexend”",
+      "role": "accessible",
+      "scripts": [
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Bonnie Shaver-Troup, Thomas Jockin, Santiago Orozco, Héctor Gómez, Superunion",
+      "mood": "专为提升阅读流畅度与减少视觉拥挤设计的无障碍无衬线",
+      "upstream_url": "https://github.com/googlefonts/lexend"
+    },
+    {
+      "family": "Cardo",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "academic-math",
+      "scripts": [
+        "Grek",
+        "Hebr",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "David Perry",
+      "mood": "古典学/语言学/中世纪文献专用高覆盖人文衬线",
+      "upstream_url": "https://github.com/googlefonts/CardoFont"
+    },
+    {
+      "family": "JuliaMono",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "JuliaMono",
+      "role": "academic-math",
+      "scripts": [
+        "Latn",
+        "Grek",
+        "Cyrl"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original",
+      "designer": "cormullion",
+      "mood": "为科学计算与数学符号（Unicode 数学运算符全覆盖）打造的开源等宽字",
+      "upstream_url": "https://github.com/cormullion/juliamono"
+    },
+    {
+      "family": "Junicode",
+      "aliases": [
+        "Junicode Two"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "academic-math",
+      "scripts": [
+        "Latn",
+        "Grek"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "original (17th-century Fell Types inspired)",
+      "designer": "Peter S. Baker",
+      "mood": "中世纪文献学与历史出版开源神作，含超大历史连字与可变宽度字重",
+      "upstream_url": "https://github.com/psb1558/Junicode-font"
+    },
+    {
+      "family": "Libertinus Serif",
+      "aliases": [
+        "Libertinus",
+        "Libertinus Sans",
+        "Libertinus Math",
+        "Libertinus Mono"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Linux Libertine, Biolinum, STIX Fonts",
+      "role": "academic-math",
+      "scripts": [
+        "Latn",
+        "Grek",
+        "Cyrl",
+        "Hebr"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: Linux Libertine (OFL-1.1)",
+      "designer": "Khaled Hosny / Libertinus Project",
+      "mood": "Wikipedia 字标同源（Linux Libertine）的现代维护版，含完整 OpenType 数学字族",
+      "upstream_url": "https://github.com/alerque/libertinus"
+    },
+    {
+      "family": "STIX Two Math",
+      "aliases": [
+        "STIX Two"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "TM Math",
+      "role": "academic-math",
+      "scripts": [
+        "Latn",
+        "Grek"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original (STI Pub Companies)",
+      "designer": "Tiro Typeworks / STI Pub",
+      "mood": "科学、技术与工程出版权威开源数学公式字体（配 STIX Two Text）",
+      "upstream_url": "https://github.com/stipub/stixfonts"
+    },
+    {
+      "family": "STIX Two Text",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"TM Math\"",
+      "role": "academic-math",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Tiro Typeworks, Ross Mills, John Hudson, Paul Hanslow",
+      "mood": "科技学术出版联盟打造，与 STIX Two Math 配套用于理工论文",
+      "upstream_url": "https://github.com/stipub/stixfonts"
+    },
+    {
+      "family": "Black Han Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-sans",
+      "scripts": [
+        "Kore",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Zess Type",
+      "mood": "中日韩多语种开源黑体",
+      "upstream_url": "https://github.com/googlefonts/blackhansans"
+    },
+    {
+      "family": "Chiron Hei HK",
+      "aliases": [
+        "昭源黑体",
+        "昭源黑體"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-sans",
+      "scripts": [
+        "Hant",
+        "Hans",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "derived: Source Han Sans (OFL-1.1)",
+      "designer": "Tamcy (Chiron Fonts)",
+      "mood": "专为香港繁体标准精修的现代黑体（含可变字重）",
+      "upstream_url": "https://github.com/chiron-fonts/chiron-hei-hk"
+    },
+    {
+      "family": "Chocolate Classical Sans",
+      "aliases": [
+        "巧克力黑体",
+        "朱古力黑體"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-sans",
+      "scripts": [
+        "Hant",
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Moonlit Owen",
+      "mood": "巧克力黑体，带复古手写微喇叭口的温暖繁体开源黑体",
+      "upstream_url": "https://github.com/googlefonts/ChocolateSans"
+    },
+    {
+      "family": "Gowun Dodum",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-sans",
+      "scripts": [
+        "Kore",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Yanghee Ryu",
+      "mood": "温润干净的韩文人文无衬线",
+      "upstream_url": "https://github.com/googlefonts/Gowun-Dodum"
+    },
+    {
+      "family": "IBM Plex Sans JP",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Plex\"",
+      "role": "cjk-sans",
+      "scripts": [
+        "Cyrl",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mike Abbink, Bold Monday",
+      "mood": "IBM Plex 家族日文黑体，工业严谨感跨语种一致",
+      "upstream_url": "https://github.com/googlefonts/plex"
+    },
+    {
+      "family": "IBM Plex Sans KR",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Plex\"",
+      "role": "cjk-sans",
+      "scripts": [
+        "Kore",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mike Abbink, Bold Monday",
+      "mood": "IBM Plex 家族韩文黑体，跨语种风格统一",
+      "upstream_url": "https://github.com/googlefonts/plex"
+    },
+    {
+      "family": "LXGW Neo XiHei",
+      "aliases": [
+        "霞鹜新晰黑",
+        "霞鹜晰黑"
+      ],
+      "spdx": "IPA",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-sans",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: IPAexGothic (IPA Font License v1.0)",
+      "designer": "LXGW (落霞孤鹜)",
+      "mood": "清秀锐利的开源中文黑体，比思源黑体更具纸质印刷书卷感（注意许可为 IPA 而非 OFL）",
+      "upstream_url": "https://github.com/lxgw/LxgwNeoXiHei"
+    },
+    {
+      "family": "M PLUS 1p",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-sans",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Hebr",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Coji Morishita, M+ Fonts Project",
+      "mood": "中日韩多语种开源黑体",
+      "upstream_url": "https://github.com/coz-m/MPLUS_FONTS"
+    },
+    {
+      "family": "Nanum Gothic",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Nanum, Naver Nanum, NanumGothic, Naver",
+      "role": "cjk-sans",
+      "scripts": [
+        "Kore",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Sandoll Communication",
+      "mood": "中日韩多语种开源黑体",
+      "upstream_url": "https://github.com/googlefonts/nanumgothic"
+    },
+    {
+      "family": "Noto Sans HK",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "'Source'",
+      "role": "cjk-sans",
+      "scripts": [
+        "Hant",
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "香港常用字形标准现代黑体基准",
+      "upstream_url": "https://github.com/notofonts/noto-cjk"
+    },
+    {
+      "family": "Noto Sans JP",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "'Source'",
+      "role": "cjk-sans",
+      "scripts": [
+        "Cyrl",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "中日韩多语种开源黑体",
+      "upstream_url": "https://github.com/notofonts/noto-cjk"
+    },
+    {
+      "family": "Noto Sans KR",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "'Source'",
+      "role": "cjk-sans",
+      "scripts": [
+        "Cyrl",
+        "Kore",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "中日韩多语种开源黑体",
+      "upstream_url": "https://github.com/notofonts/noto-cjk"
+    },
+    {
+      "family": "Noto Sans SC",
+      "aliases": [
+        "思源黑体 Noto 简体",
+        "Noto Sans Simplified Chinese"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "'Source'",
+      "role": "cjk-sans",
+      "scripts": [
+        "Hans",
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "简体中文现代黑体基准，与 Source Han Sans 同源（注意上游 OFL 含 'Source' 保留字名）",
+      "upstream_url": "https://github.com/notofonts/noto-cjk"
+    },
+    {
+      "family": "Noto Sans TC",
+      "aliases": [
+        "思源黑体 Noto 繁体"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "'Source'",
+      "role": "cjk-sans",
+      "scripts": [
+        "Hant",
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "繁体中文（台湾标楷/字形标准）现代黑体基准",
+      "upstream_url": "https://github.com/notofonts/noto-cjk"
+    },
+    {
+      "family": "Plangothic",
+      "aliases": [
+        "遍黑体",
+        "遍黑體"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-sans",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Jpan",
+        "Kore"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: Source Han Sans CJK Ext fallback (OFL-1.1)",
+      "designer": "Plangothic Project",
+      "mood": "专攻 Unicode CJK 扩展 B–I 生僻字补全的开源黑体后备族，解决古籍/地名/人名缺字豆腐块",
+      "upstream_url": "https://github.com/Fitzgerald-Porthmouth-Koenigsegg/Plangothic-Project"
+    },
+    {
+      "family": "Pretendard",
+      "aliases": [
+        "Pretendard Std",
+        "Pretendard JP"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Pretendard",
+      "role": "cjk-sans",
+      "scripts": [
+        "Kore",
+        "Latn",
+        "Jpan"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "derived: Inter + Source Han Sans + M PLUS (OFL-1.1)",
+      "designer": "Kil Hyung-jin (orioncactus)",
+      "mood": "韩文社区标杆级现代无衬线，拉丁与谚文重心匹配极佳",
+      "upstream_url": "https://github.com/orioncactus/pretendard"
+    },
+    {
+      "family": "Resource Han Rounded",
+      "aliases": [
+        "资源圆体",
+        "資源圓體"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Source",
+      "role": "cjk-sans",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Jpan",
+        "Kore",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: Source Han Sans (OFL-1.1)",
+      "designer": "CyanoHao",
+      "mood": "温和亲切的开源泛中日韩圆体，适合儿童、科普与社区友好型项目",
+      "upstream_url": "https://github.com/CyanoHao/Resource-Han-Rounded"
+    },
+    {
+      "family": "Source Han Sans",
+      "aliases": [
+        "思源黑体",
+        "思源黑體",
+        "源ノ角ゴシック"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Source",
+      "role": "cjk-sans",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Jpan",
+        "Kore",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "original (Adobe + Google)",
+      "designer": "Adobe / Ryoko Nishizuka",
+      "mood": "现代泛中日韩无衬线基石，字重齐全；注意含 Source 保留字名，Web 子集化优先用同源无 RFN 的 Noto Sans SC",
+      "upstream_url": "https://github.com/adobe-fonts/source-han-sans"
+    },
+    {
+      "family": "WenQuanYi Micro Hei",
+      "aliases": [
+        "文泉驿微米黑",
+        "文泉驛微米黑"
+      ],
+      "spdx": "Apache-2.0",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-sans",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: Droid Sans Fallback (Apache-2.0 / GPLv3+FE)",
+      "designer": "WenQuanYi Project",
+      "mood": "轻量级经典 Linux 发行版开源中文无衬线，体积极小，适合嵌入式与低体积 PDF 嵌入",
+      "upstream_url": "https://github.com/anthonyfok/fonts-wqy-microhei"
+    },
+    {
+      "family": "Zen Kaku Gothic New",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-sans",
+      "scripts": [
+        "Cyrl",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Yoshimichi Ohira",
+      "mood": "干净利落的日式新角黑体，信息排版通透",
+      "upstream_url": "https://github.com/googlefonts/zen-kakugothic"
+    },
+    {
+      "family": "Zen Maru Gothic",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-sans",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Yoshimichi Ohira",
+      "mood": "柔和亲切的日式圆黑体，适合公益教育与社区物料",
+      "upstream_url": "https://github.com/googlefonts/zen-marugothic"
+    },
+    {
+      "family": "Cactus Classical Serif",
+      "aliases": [
+        "仙人掌古典明朝",
+        "仙人掌明體"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Hant",
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Henry Chan, Tian Haidong, Moonlit Owen",
+      "mood": "仙人掌古典明朝，富传统铅字雕版刀锋韵味的繁体开源明体",
+      "upstream_url": "https://github.com/googlefonts/CactusSerif"
+    },
+    {
+      "family": "Chiron Sung HK",
+      "aliases": [
+        "昭源宋体",
+        "昭源宋體"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Hant",
+        "Hans",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "derived: Source Han Serif (OFL-1.1)",
+      "designer": "Tamcy (Chiron Fonts)",
+      "mood": "专为香港繁体出版标准精修的现代明朝/宋体",
+      "upstream_url": "https://github.com/chiron-fonts/chiron-sung-hk"
+    },
+    {
+      "family": "Gowun Batang",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Kore",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Yanghee Ryu",
+      "mood": "柔和现代韩文出版衬线体",
+      "upstream_url": "https://github.com/googlefonts/gowunbatang"
+    },
+    {
+      "family": "Hahmlet",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Kore",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Hypertype",
+      "mood": "中日韩多语种开源宋体/明朝",
+      "upstream_url": "https://github.com/googlefonts/hahmlet"
+    },
+    {
+      "family": "I.Ming",
+      "aliases": [
+        "一点明体",
+        "一點明體",
+        "一点明朝"
+      ],
+      "spdx": "IPA",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Hant",
+        "Hans",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: IPAexMincho (IPA Font License v1.0)",
+      "designer": "ichitenfont (一點字坊)",
+      "mood": "遵循传承字形规范的古典开源明朝体，极富民国铅字与人文古籍神韵（许可为 IPA）",
+      "upstream_url": "https://github.com/ichitenfont/I.Ming"
+    },
+    {
+      "family": "Kaisei Decol",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Cyrl",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Font-Kai",
+      "mood": "中日韩多语种开源宋体/明朝",
+      "upstream_url": "https://github.com/googlefonts/Kaisei"
+    },
+    {
+      "family": "Kaisei Opti",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Cyrl",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Font-Kai",
+      "mood": "中日韩多语种开源宋体/明朝",
+      "upstream_url": "https://github.com/googlefonts/Kaisei"
+    },
+    {
+      "family": "LXGW Heart Serif",
+      "aliases": [
+        "霞鹜铭心宋"
+      ],
+      "spdx": "IPA",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: IPAexMincho / IPAmjMincho (IPA)",
+      "designer": "LXGW (落霞孤鹜)",
+      "mood": "古典温暖的简体印刷宋体（许可为 IPA）",
+      "upstream_url": "https://github.com/lxgw/LxgwHeartSerif"
+    },
+    {
+      "family": "LXGW Neo ZhiSong",
+      "aliases": [
+        "霞鹜新致宋"
+      ],
+      "spdx": "IPA",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: IPAexMincho (IPA Font License v1.0)",
+      "designer": "LXGW (落霞孤鹜)",
+      "mood": "秀挺传统书宋韵味的开源中文宋体（许可为 IPA）",
+      "upstream_url": "https://github.com/lxgw/LxgwNeoZhiSong"
+    },
+    {
+      "family": "Nanum Myeongjo",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Nanum, Naver Nanum, NanumGothic, Naver NanumGothic, NanumMyeongjo",
+      "role": "cjk-serif",
+      "scripts": [
+        "Kore",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Sandoll Communication",
+      "mood": "中日韩多语种开源宋体/明朝",
+      "upstream_url": "https://github.com/googlefonts/googlefontdirectory-hg"
+    },
+    {
+      "family": "Noto Serif JP",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Cyrl",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "中日韩多语种开源宋体/明朝",
+      "upstream_url": "https://www.github.com/notofonts/noto-cjk"
+    },
+    {
+      "family": "Noto Serif KR",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Cyrl",
+        "Kore",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "中日韩多语种开源宋体/明朝",
+      "upstream_url": "https://www.github.com/notofonts/noto-cjk"
+    },
+    {
+      "family": "Noto Serif SC",
+      "aliases": [
+        "思源宋体 Noto 简体",
+        "Noto Serif Simplified Chinese"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Hans",
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "简体中文出版宋体基准，与 Source Han Serif 同源，适合纸媒与长文",
+      "upstream_url": "https://www.github.com/notofonts/noto-cjk"
+    },
+    {
+      "family": "Noto Serif TC",
+      "aliases": [
+        "思源宋体 Noto 繁体"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Hant",
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "繁体中文出版明朝/宋体基准",
+      "upstream_url": "https://www.github.com/notofonts/noto-cjk"
+    },
+    {
+      "family": "Sawarabi Mincho",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "mshio",
+      "mood": "中日韩多语种开源宋体/明朝",
+      "upstream_url": "https://github.com/googlefonts/sawarabi-mincho"
+    },
+    {
+      "family": "Shippori Mincho",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "FONTDASU",
+      "mood": "日系东京筑地明朝复兴，极具文学书刊优雅气质",
+      "upstream_url": "https://github.com/fontdasu/ShipporiMincho"
+    },
+    {
+      "family": "Source Han Serif",
+      "aliases": [
+        "思源宋体",
+        "思源宋體",
+        "源ノ明朝"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Source",
+      "role": "cjk-serif",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Jpan",
+        "Kore",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "original (Adobe + Google)",
+      "designer": "Adobe / Ryoko Nishizuka",
+      "mood": "泛中日韩出版级宋体基石，纸书与年报长文首选；含 Source 保留字名",
+      "upstream_url": "https://github.com/adobe-fonts/source-han-serif"
+    },
+    {
+      "family": "Yuji Syuku",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Cyrl",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Kinuta Font Factory",
+      "mood": "中日韩多语种开源宋体/明朝",
+      "upstream_url": "https://github.com/Kinutafontfactory/Yuji"
+    },
+    {
+      "family": "ZCOOL XiaoWei",
+      "aliases": [
+        "站酷小薇体",
+        "站酷小薇LOGO体"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Hans",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Li Dawei",
+      "mood": "站酷小薇体（Google Fonts OFL 核验），带微妙复古粗细对比的优雅中文标题字",
+      "upstream_url": "https://github.com/googlefonts/zcool-xiaowei"
+    },
+    {
+      "family": "Zen Old Mincho",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-serif",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Yoshimichi Ohira",
+      "mood": "温润古典日式明朝，长文与文化刊物表现优异",
+      "upstream_url": "https://github.com/googlefonts/zen-oldmincho"
+    },
+    {
+      "family": "Klee One",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-kai",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Fontworks Inc.",
+      "mood": "Fontworks 开源硬笔教科书楷体，霞鹜文楷上游母本",
+      "upstream_url": "https://github.com/googlefonts/Klee"
+    },
+    {
+      "family": "LXGW Bright",
+      "aliases": [
+        "霞鹜明楷"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "霞鹜, 霞鶩, 落霞孤鹜, 落霞孤鶩, LXGW",
+      "role": "cjk-kai",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: Ysabeau + LXGW WenKai (OFL-1.1)",
+      "designer": "LXGW (落霞孤鹜)",
+      "mood": "将 Ysabeau 高雅人文西文与霞鹜文楷无缝融合的双语阅读字",
+      "upstream_url": "https://github.com/lxgw/LxgwBright"
+    },
+    {
+      "family": "LXGW WenKai",
+      "aliases": [
+        "霞鹜文楷",
+        "霞鶩文楷",
+        "LXGW WenKai Lite",
+        "LXGW WenKai Screen"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "霞鹜, 霞鶩, 落霞孤鹜, 落霞孤鶩, LXGW",
+      "role": "cjk-kai",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: Klee One (OFL-1.1)",
+      "designer": "LXGW (落霞孤鹜)",
+      "mood": "温润清雅的现代中文硬笔楷书，打破黑宋二元单调的人文品牌与电子书首选",
+      "upstream_url": "https://github.com/lxgw/LxgwWenKai"
+    },
+    {
+      "family": "LXGW WenKai GB",
+      "aliases": [
+        "霞鹜文楷 GB",
+        "霞鹜文楷GB"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "霞鹜, 霞鶩, 落霞孤鹜, 落霞孤鶩, LXGW",
+      "role": "cjk-kai",
+      "scripts": [
+        "Hans",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: LXGW WenKai / Klee One (OFL-1.1)",
+      "designer": "LXGW (落霞孤鹜)",
+      "mood": "按中国大陆规范字形（通用规范汉字表）精修的霞鹜文楷，适合大陆出版物",
+      "upstream_url": "https://github.com/lxgw/LxgwWenkaiGB"
+    },
+    {
+      "family": "LXGW WenKai TC",
+      "aliases": [
+        "霞鹜文楷繁体",
+        "霞鶩文楷"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-kai",
+      "scripts": [
+        "Hant",
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "LXGW",
+      "mood": "霞鹜文楷繁体版（Google Fonts 托管），温润硬笔手写楷书感",
+      "upstream_url": "https://github.com/googlefonts/LxgwWenkaiTC"
+    },
+    {
+      "family": "LXGW ZhenKai",
+      "aliases": [
+        "霞鹜臻楷"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "霞鹜, 霞鶩, 落霞孤鹜, 落霞孤鶩, LXGW",
+      "role": "cjk-kai",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: SetoFont / Klee One (OFL-1.1)",
+      "designer": "LXGW (落霞孤鹜)",
+      "mood": "略粗稳重、更具标题与屏幕显示力度的楷体变体",
+      "upstream_url": "https://github.com/lxgw/LxgwZhenKai"
+    },
+    {
+      "family": "Zhuque Fangsong",
+      "aliases": [
+        "朱雀仿宋"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-fangsong",
+      "scripts": [
+        "Hans",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original (TrionesType)",
+      "designer": "TrionesType (三垣字坊)",
+      "mood": "极为稀缺的现代原创开源中文仿宋体，清新典雅，适合文献引注、独立出版与文化项目",
+      "upstream_url": "https://github.com/TrionesType/zhuque"
+    },
+    {
+      "family": "Amatic SC",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-display",
+      "scripts": [
+        "Cyrl",
+        "Hebr",
+        "Latn",
+        "Hans"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Vernon Adams, Ben Nathan, Thomas Jockin",
+      "mood": "中日韩开源展示与书法字",
+      "upstream_url": "https://github.com/googlefonts/AmaticSC"
+    },
+    {
+      "family": "Liu Jian Mao Cao",
+      "aliases": [
+        "流江毛草"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-display",
+      "scripts": [
+        "Hans",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Liu Zhengjiang, Kimberly Geswein, ZhongQi",
+      "mood": "钟齐流江毛草（Google Fonts OFL 核验），写意狂草封面装饰字",
+      "upstream_url": "https://github.com/googlefonts/liujianmaocao"
+    },
+    {
+      "family": "Long Cang",
+      "aliases": [
+        "龙藏体"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-display",
+      "scripts": [
+        "Hans",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Chen Xiaomin",
+      "mood": "有字库龙藏体（Google Fonts OFL 核验），清瘦秀逸手写毛笔字",
+      "upstream_url": "https://github.com/googlefonts/longcang"
+    },
+    {
+      "family": "LXGW Marker Gothic",
+      "aliases": [
+        "霞鹜漫黑"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-display",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Jpan",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: M PLUS Rounded / Zen Maru Gothic (OFL-1.1)",
+      "designer": "LXGW (落霞孤鹜)",
+      "mood": "漫画与社区海报风轻松手绘感中文黑体，无 RFN 束缚",
+      "upstream_url": "https://github.com/lxgw/LxgwMarkerGothic"
+    },
+    {
+      "family": "Ma Shan Zheng",
+      "aliases": [
+        "马善政毛笔楷书"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-display",
+      "scripts": [
+        "Hans",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Ma ShanZheng",
+      "mood": "马善政毛笔楷书（Google Fonts OFL 核验），沉稳传统毛笔标题字",
+      "upstream_url": "https://github.com/googlefonts/mashanzheng"
+    },
+    {
+      "family": "Smiley Sans",
+      "aliases": [
+        "得意黑"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Smiley, 得意黑",
+      "role": "cjk-display",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original (Atelier Anchor)",
+      "designer": "Atelier Anchor (ooo / 厉向晨等)",
+      "mood": "狭长微斜带人文手绘张力的原创中文展示黑体，海报/活动主标极强辨识度（勿作长文正文）",
+      "upstream_url": "https://github.com/atelier-anchor/smiley-sans"
+    },
+    {
+      "family": "ZCOOL KuaiLe",
+      "aliases": [
+        "站酷快乐体"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-display",
+      "scripts": [
+        "Hans",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Liu Bingke, Yang Kang, Wu Shaojie",
+      "mood": "站酷快乐体（Google Fonts OFL 核验），轻松活泼圆润中文趣味展示字",
+      "upstream_url": "https://github.com/googlefonts/zcool-kuaile"
+    },
+    {
+      "family": "ZCOOL QingKe HuangYou",
+      "aliases": [
+        "站酷庆科黄油体"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-display",
+      "scripts": [
+        "Hans",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Zheng Qingke",
+      "mood": "站酷庆科黄油体（Google Fonts OFL 核验），圆角瘦长现代几何中文标题字",
+      "upstream_url": "https://github.com/googlefonts/zcool-qingke-huangyou"
+    },
+    {
+      "family": "Zhi Mang Xing",
+      "aliases": [
+        "钟齐志莽行书"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-display",
+      "scripts": [
+        "Hans",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Wei Zhimang",
+      "mood": "钟齐志莽行书（Google Fonts OFL 核验），奔放行草标题展示字",
+      "upstream_url": "https://github.com/m4rc1e/zhimangxing"
+    },
+    {
+      "family": "LXGW WenKai Mono",
+      "aliases": [
+        "霞鹜文楷等宽"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "霞鹜, 霞鶩, 落霞孤鹜, 落霞孤鶩, LXGW",
+      "role": "cjk-mono",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: LXGW WenKai (OFL-1.1)",
+      "designer": "LXGW (落霞孤鹜)",
+      "mood": "保留温润楷意的中英文等宽字体，适合技术笔记与人文代码展示",
+      "upstream_url": "https://github.com/lxgw/LxgwWenKai"
+    },
+    {
+      "family": "LXGW WenKai Mono TC",
+      "aliases": [
+        "霞鹜文楷等宽繁体"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-mono",
+      "scripts": [
+        "Hant",
+        "Cyrl",
+        "Grek",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "LXGW",
+      "mood": "霞鹜文楷等宽繁体版，兼顾代码对齐与人文楷意",
+      "upstream_url": "https://github.com/googlefonts/LxgwWenkaiTC"
+    },
+    {
+      "family": "Sarasa Gothic",
+      "aliases": [
+        "更纱黑体",
+        "更紗黑體"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Source",
+      "role": "cjk-mono",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Jpan",
+        "Kore",
+        "Latn",
+        "Cyrl",
+        "Grek"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: Iosevka + Source Han Sans (OFL-1.1)",
+      "designer": "be5invis",
+      "mood": "中英 2:1 严格等宽的开源技术文档与终端排版标杆（含 Mono/Term/UI 多变体）",
+      "upstream_url": "https://github.com/be5invis/Sarasa-Gothic"
+    },
+    {
+      "family": "Source Han Mono",
+      "aliases": [
+        "思源等宽",
+        "思源等寬"
+      ],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "Source",
+      "role": "cjk-mono",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Jpan",
+        "Kore",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: Source Han Sans + Source Code Pro (OFL-1.1)",
+      "designer": "Adobe",
+      "mood": "双倍宽严格对齐的泛中日韩编程与表格等宽字",
+      "upstream_url": "https://github.com/adobe-fonts/source-han-mono"
+    },
+    {
+      "family": "Ark Pixel",
+      "aliases": [
+        "方舟像素字体",
+        "方舟像素字體"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-pixel",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Jpan",
+        "Kore",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "original (TakWolf)",
+      "designer": "TakWolf",
+      "mood": "从零手绘构建的原创泛中日韩像素开源字体，结构统一锐利",
+      "upstream_url": "https://github.com/TakWolf/ark-pixel-font"
+    },
+    {
+      "family": "Fusion Pixel",
+      "aliases": [
+        "融合像素字体",
+        "縫合像素字體"
+      ],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "cjk-pixel",
+      "scripts": [
+        "Hans",
+        "Hant",
+        "Jpan",
+        "Kore",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: open-source pixel fonts synthesis (OFL-1.1)",
+      "designer": "TakWolf",
+      "mood": "8/10/12px 多尺寸开源泛中日韩像素字，适合独立游戏、硬件面板与复古极客视觉",
+      "upstream_url": "https://github.com/TakWolf/fusion-pixel-font"
+    },
+    {
+      "family": "Abyssinica SIL",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Abyssinica\" and \"SIL\"",
+      "role": "multilingual",
+      "scripts": [
+        "Ethi",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "SIL International",
+      "mood": "SIL 埃塞俄比亚语（Ge'ez）标准开源出版字体",
+      "upstream_url": "https://github.com/googlefonts/font-abyssinica"
+    },
+    {
+      "family": "Amiri",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Arab",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Khaled Hosny, Sebastian Kosch",
+      "mood": "经典 Naskh 传统印刷体复兴，阿拉伯语长文出版标杆",
+      "upstream_url": "https://github.com/googlefonts/amiri"
+    },
+    {
+      "family": "Anuphan",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Latn",
+        "Thai"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Cadson Demak",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/googlefonts/Anuphan"
+    },
+    {
+      "family": "Assistant",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "'Source'",
+      "role": "multilingual",
+      "scripts": [
+        "Hebr",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Adobe Systems Inc., Ben Nathan",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/TypeNetwork/Assistant"
+    },
+    {
+      "family": "Cairo",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Arab",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mohamed Gaber, Accademia di Belle Arti di Urbino",
+      "mood": "现代几何阿拉伯语与拉丁语双语无衬线，标题与界面俱佳",
+      "upstream_url": "https://github.com/googlefonts/Cairo"
+    },
+    {
+      "family": "Charis SIL",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Charis\" and \"SIL\"",
+      "role": "multilingual",
+      "scripts": [
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "SIL International",
+      "mood": "SIL 出版级高清晰多语种衬线，小字复印与长文耐读",
+      "upstream_url": "https://github.com/googlefonts/font-charis"
+    },
+    {
+      "family": "DejaVu Sans",
+      "aliases": [
+        "DejaVu Serif",
+        "DejaVu Sans Mono",
+        "DejaVu Fonts"
+      ],
+      "spdx": "Bitstream-Vera",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Latn",
+        "Cyrl",
+        "Grek",
+        "Arab",
+        "Hebr"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: Bitstream Vera (Bitstream-Vera + PD)",
+      "designer": "DejaVu Project",
+      "mood": "Linux 发行版经典超高 Unicode 覆盖真开源字族",
+      "upstream_url": "https://github.com/dejavu-fonts/dejavu-fonts"
+    },
+    {
+      "family": "FiraGO",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Latn",
+        "Arab",
+        "Deva",
+        "Hebr",
+        "Thai",
+        "Cyrl",
+        "Grek"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "derived: Fira Sans (OFL-1.1)",
+      "designer": "bBox Type / Carrois",
+      "mood": "Fira Sans 的多语种扩展旗舰版，拉丁/阿拉伯/希伯来/天城/泰文原生统一气质",
+      "upstream_url": "https://github.com/bBoxType/FiraGO"
+    },
+    {
+      "family": "Gentium Plus",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Gentium\" and \"SIL\"",
+      "role": "multilingual",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Latn",
+        "Jpan"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "SIL International",
+      "mood": "SIL 打造的多语种学术出版衬线，拉丁/希腊/西里尔全覆盖",
+      "upstream_url": "https://github.com/silnrsi/font-gentium"
+    },
+    {
+      "family": "Heebo",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Hebr",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Oded Ezer",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/googlefonts/heebo"
+    },
+    {
+      "family": "Hind",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Deva",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Indian Type Foundry",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/itfoundry/hind"
+    },
+    {
+      "family": "IBM Plex Sans Arabic",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Plex\"",
+      "role": "multilingual",
+      "scripts": [
+        "Arab",
+        "Cyrl",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mike Abbink, Bold Monday, Khajag Apelian, Wael Morcos",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/googlefonts/plex"
+    },
+    {
+      "family": "IBM Plex Sans Hebrew",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Plex\"",
+      "role": "multilingual",
+      "scripts": [
+        "Cyrl",
+        "Hebr",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mike Abbink, Bold Monday",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/googlefonts/plex"
+    },
+    {
+      "family": "IBM Plex Sans Thai",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Plex\"",
+      "role": "multilingual",
+      "scripts": [
+        "Cyrl",
+        "Latn",
+        "Thai"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Mike Abbink, Bold Monday",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/googlefonts/plex"
+    },
+    {
+      "family": "Kalam",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Deva",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Indian Type Foundry",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/googlefonts/kalam"
+    },
+    {
+      "family": "Kanit",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Latn",
+        "Thai"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Cadson Demak",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/googlefonts/kanit"
+    },
+    {
+      "family": "Noto Kufi Arabic",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Arab",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/notofonts/arabic"
+    },
+    {
+      "family": "Noto Naskh Arabic",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Arab",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/notofonts/arabic"
+    },
+    {
+      "family": "Noto Sans",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Cyrl",
+        "Deva",
+        "Grek",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/notofonts/latin-greek-cyrillic"
+    },
+    {
+      "family": "Noto Sans Bengali",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Beng",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/notofonts/bengali"
+    },
+    {
+      "family": "Noto Sans Devanagari",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Deva",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/notofonts/devanagari"
+    },
+    {
+      "family": "Noto Sans Hebrew",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Cyrl",
+        "Grek",
+        "Hebr",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/notofonts/hebrew"
+    },
+    {
+      "family": "Noto Sans Tamil",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Latn",
+        "Taml"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/notofonts/tamil"
+    },
+    {
+      "family": "Noto Sans Thai",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Latn",
+        "Thai"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/notofonts/thai"
+    },
+    {
+      "family": "Noto Serif Devanagari",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Deva",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/notofonts/devanagari"
+    },
+    {
+      "family": "Noto Serif Thai",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Latn",
+        "Thai"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Google",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/notofonts/thai"
+    },
+    {
+      "family": "Padauk",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Padauk\", \"Namkio\" and \"Deemawso\"",
+      "role": "multilingual",
+      "scripts": [
+        "Latn",
+        "Mymr"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "SIL International",
+      "mood": "SIL 缅甸语开源无衬线",
+      "upstream_url": "https://github.com/silnrsi/font-padauk"
+    },
+    {
+      "family": "Poppins",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Deva",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Indian Type Foundry, Jonny Pinhorn, Ninad Kale",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/googlefonts/Poppins"
+    },
+    {
+      "family": "Prompt",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Latn",
+        "Thai"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Cadson Demak",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/cadsondemak/prompt"
+    },
+    {
+      "family": "Readex Pro",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "“RevReading Lexend”",
+      "role": "multilingual",
+      "scripts": [
+        "Arab",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Thomas Jockin, Nadine Chahine, Bonnie Shaver-Troup, Santiago Orozco, Héctor Gómez",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/googlefonts/readexpro"
+    },
+    {
+      "family": "Sarabun",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Latn",
+        "Thai"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Suppakit Chalermlarp",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/googlefonts/Sarabun"
+    },
+    {
+      "family": "Scheherazade New",
+      "aliases": [],
+      "spdx": "OFL-1.1-RFN",
+      "rfn": true,
+      "rfn_names": "\"Scheherazade\" and \"SIL\"",
+      "role": "multilingual",
+      "scripts": [
+        "Arab",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "SIL International",
+      "mood": "SIL 打造的高覆盖阿拉伯语学术与出版 Naskh 字",
+      "upstream_url": "https://github.com/silnrsi/font-scheherazade"
+    },
+    {
+      "family": "Secular One",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Hebr",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Michal Sahar",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/googlefonts/secular"
+    },
+    {
+      "family": "Tajawal",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Arab",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Boutros Fonts, Mourad Boutros, Soulaf Khalifeh",
+      "mood": "非拉丁语系高质量开源字体",
+      "upstream_url": "https://github.com/googlefonts/tajawal"
+    },
+    {
+      "family": "Tiro Devanagari Hindi",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Deva",
+        "Latn"
+      ],
+      "variable": false,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Tiro Typeworks, John Hudson, Fiona Ross, Paul Hanslow",
+      "mood": "Tiro Typeworks 打造的高品质天城文出版衬线",
+      "upstream_url": "https://github.com/googlefonts/Indigo"
+    },
+    {
+      "family": "Vazirmatn",
+      "aliases": [],
+      "spdx": "OFL-1.1-no-RFN",
+      "rfn": false,
+      "rfn_names": "",
+      "role": "multilingual",
+      "scripts": [
+        "Arab",
+        "Latn"
+      ],
+      "variable": true,
+      "source_type": "full_source",
+      "provenance": "verified upstream (google/fonts)",
+      "designer": "Saber Rastikerdar",
+      "mood": "现代波斯语与阿拉伯语高易读开源 UI/正文无衬线",
+      "upstream_url": "https://github.com/googlefonts/vazirmatn"
+    }
+  ]
+}

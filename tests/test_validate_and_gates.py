@@ -166,3 +166,91 @@ class ValidateAndGatesTest(unittest.TestCase):
         res = validate.validate_contract(ROOT / "examples/minimal", strict=True)
         self.assertTrue(res["ok"], res)
         self.assertEqual(res["errors"], [])
+
+    def test_meta_profile_and_clause_based_mark_cc_check(self):
+        d = minimal_design_brand(lifecycle_state="pilot")
+        d["meta"]["steward"] = "alice"
+        d["meta"]["profile"] = "invalid-org"
+        res_bad_prof = validate.validate_brand(d)
+        self.assertFalse(res_bad_prof["ok"])
+        self.assertTrue(any("meta.profile" in e for e in res_bad_prof["errors"]))
+
+        d["meta"]["profile"] = "npo"
+        # Compound clause: restricted mark prohibits CC BY, docs use CC BY 4.0 -> allowed (warns to split)
+        d["governance"] = {
+            "assets_license": "主标保留版权（禁用 CC BY），文档采用 CC BY 4.0",
+            "trademark": "revocable",
+            "accessibility_floor": "WCAG 2.2 AA",
+        }
+        res_ok = validate.validate_brand(d, strict=False)
+        self.assertTrue(res_ok["ok"], res_ok)
+
+        # Full English / Chinese CC names on marks must still be rejected
+        for bad_marks in ("Creative Commons Attribution 4.0", "知识共享署名 4.0", "Trademark under CC0 1.0"):
+            with self.subTest(marks=bad_marks):
+                d["governance"]["assets_license"] = {"marks": bad_marks}
+                res_cc = validate.validate_brand(d)
+                self.assertFalse(res_cc["ok"])
+                self.assertTrue(any("CC BY" in e for e in res_cc["errors"]))
+
+    def test_ordinary_english_brand_rules_not_falsely_flagged_as_ui(self):
+        d = minimal_design_brand()
+        d["identity"]["COL"][0]["rule"] = "Keep focus on high-contrast ink; avoid errors"
+        d["identity"]["TYP"][0]["rule"] = "Warning: never condense display headlines"
+        res = validate.validate_brand(d, strict=True)
+        self.assertTrue(res["ok"], res)
+
+    def test_open_font_denylist_and_provenance_gates(self):
+        # Proprietary-freeware / non-DFSG / system fonts falsely claiming open SPDX must ERROR even in candidate stage
+        for fake_open in (
+            "HarmonyOS Sans", "MiSans", "阿里巴巴普惠体", "Ubuntu Sans",
+            "PingFang SC", "Berkeley Mono", "仓耳今楷", "仓耳渔阳体",
+        ):
+            with self.subTest(font=fake_open):
+                d = minimal_design_brand(lifecycle_state="candidate")
+                d["assets"]["typefaces"] = [{"name": fake_open, "license": "OFL-1.1"}]
+                res = validate.validate_brand(d, strict=False)
+                self.assertFalse(res["ok"], res)
+                self.assertTrue(any("非开源/非 DFSG 警示表" in e for e in res["errors"]))
+
+        # Honestly declaring a custom LicenseRef on a proprietary-freeware font warns rather than hard-errors
+        d_honest = minimal_design_brand(lifecycle_state="candidate")
+        d_honest["assets"]["typefaces"] = [{"name": "HarmonyOS Sans", "license": "LicenseRef-Huawei-EULA"}]
+        res_h = validate.validate_brand(d_honest, strict=False)
+        self.assertTrue(res_h["ok"], res_h)
+        self.assertTrue(any("非开源/非 DFSG 警示表" in w for w in res_h["warnings"]))
+
+        # Verified IPA font passes strict; wrong license or RFN mismatch warns
+        d_ipa = minimal_design_brand(lifecycle_state="pilot")
+        d_ipa["meta"]["steward"] = "alice"
+        d_ipa["governance"] = {
+            "assets_license": {"marks": "restricted", "content": "CC-BY-4.0", "fonts": "IPA", "code_tokens": "MIT"},
+            "trademark": "revocable",
+            "accessibility_floor": "WCAG 2.2 AA",
+        }
+        d_ipa["assets"]["typefaces"] = [{"name": "LXGW Neo XiHei", "license": "IPA"}]
+        self.assertTrue(validate.validate_brand(d_ipa, strict=True)["ok"])
+
+        d_ipa["assets"]["typefaces"] = [{"name": "LXGW WenKai", "license": "OFL-1.1-no-RFN"}]
+        res_rfn = validate.validate_brand(d_ipa, strict=False)
+        self.assertTrue(res_rfn["ok"], res_rfn)
+        self.assertTrue(any("一手核验目录" in w for w in res_rfn["warnings"]))
+
+        # Unlisted font in pilot: missing source_url -> [T2 未核验]; source_url alone -> [T2 待复核];
+        # only source_url + source_verified/reviewed_by graduates to T1 and passes strict
+        d_ipa["assets"]["typefaces"] = [{"name": "MyCustomLibreFont", "license": "OFL-1.1-no-RFN"}]
+        res_unlisted = validate.validate_brand(d_ipa, strict=False)
+        self.assertTrue(res_unlisted["ok"], res_unlisted)
+        self.assertTrue(any("[T2 未核验]" in w for w in res_unlisted["warnings"]))
+
+        d_ipa["assets"]["typefaces"][0]["source_url"] = "https://example.org/my-custom-libre-font"
+        res_unreviewed = validate.validate_brand(d_ipa, strict=True)
+        self.assertFalse(res_unreviewed["ok"], res_unreviewed)
+        self.assertTrue(any("[T2 待复核]" in w for w in res_unreviewed["warnings"]))
+
+        d_ipa["assets"]["typefaces"][0]["source_verified"] = True
+        self.assertTrue(validate.validate_brand(d_ipa, strict=True)["ok"])
+
+        del d_ipa["assets"]["typefaces"][0]["source_verified"]
+        d_ipa["assets"]["typefaces"][0]["reviewed_by"] = "alice"
+        self.assertTrue(validate.validate_brand(d_ipa, strict=True)["ok"])

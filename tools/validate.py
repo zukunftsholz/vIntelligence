@@ -41,14 +41,81 @@ UI_WORDS_ZH = ["按钮", "悬停", "断点", "内边距", "组件", "表单", "�
 UI_WORDS_EN = ["hover", "breakpoint", "padding", "margin", "component", "grid column", "z-index", "tooltip", "modal", "focus ring", "aria-", "ms ease", "easing"]
 UI_WORDS = UI_WORDS_ZH + UI_WORDS_EN
 
+_CC_PROHIBITED_RE = re.compile(
+    r"(?:\bcc[\s-]?(?:by|0)\b|creative\s*commons\s*(?:attribution|zero)\b|知识共享\s*(?:署名|零))",
+    re.I,
+)
+_CC_EXEMPT_RE = re.compile(
+    r"(?:禁用|严禁|禁止|不得|不适用|排除|双标|open[\s-]?use|仅开放标|开放标|not\s+applicable|excluded?|prohibited|open\s+badge)",
+    re.I,
+)
+_MARK_SUBJECT_RE = re.compile(
+    r"(?:标识|主标|主标志|徽标|logo|商标|\b(?:trade)?marks?\b|所有资产|全部资产|all\s+assets)",
+    re.I,
+)
+
 RELATIONS = {"master", "endorsed", "affiliated", "badged", "community-open", "independent", "cobrand"}
 INHERITS = {"full", "core", "intent", "none"}
-SPDX_FONT_OK = re.compile(r"^(OFL-1\.1(-RFN|-no-RFN)?|Apache-2\.0|MIT|CC0-1\.0|GPL-.*|BSD-.*|LicenseRef-[A-Za-z0-9.\-]+)$")
+SPDX_FONT_OK = re.compile(r"^(OFL-1\.1(-RFN|-no-RFN)?|Apache-2\.0|MIT|CC0-1\.0|IPA|Bitstream-Vera|GPL-.*|BSD-.*|LicenseRef-[A-Za-z0-9.\-]+)$")
+OPEN_FONT_SPDX_RE = re.compile(r"^(OFL-1\.1(-RFN|-no-RFN)?|Apache-2\.0|MIT|CC0-1\.0|IPA|Bitstream-Vera|GPL-.*|BSD-.*)$")
+FONT_CATALOG_PATH = Path(__file__).resolve().parents[1] / "catalog" / "open-fonts.json"
+_FONT_CATALOG_CACHE = None
 RULE_BUDGETS = {"solo": (15, 4), "club": (25, 6), "community": (40, 8), "org": (40, 8)}
 LIFECYCLE_STATES = ("seed", "candidate", "pilot", "active", "archived")
+PROFILES = ("community", "npo", "company")
 MAX_RULE_CHARS = 60
 
 errs, warns = [], []
+
+
+def _norm_font(name):
+    return re.sub(r"[\s_\-]+", "", str(name or "")).lower()
+
+
+def _font_catalog():
+    global _FONT_CATALOG_CACHE
+    if _FONT_CATALOG_CACHE is not None:
+        return _FONT_CATALOG_CACHE
+    allowed, denied = {}, {}
+    if FONT_CATALOG_PATH.is_file():
+        try:
+            cat = load(FONT_CATALOG_PATH)
+            for item in cat.get("fonts", []):
+                for key in [item.get("family", ""), *item.get("aliases", [])]:
+                    nk = _norm_font(key)
+                    if nk:
+                        allowed[nk] = item
+            for item in cat.get("denylist", []):
+                for key in [item.get("family", ""), *item.get("aliases", [])]:
+                    nk = _norm_font(key)
+                    if nk:
+                        denied[nk] = item
+        except (OSError, ValueError):
+            pass
+    _FONT_CATALOG_CACHE = (allowed, denied)
+    return _FONT_CATALOG_CACHE
+
+
+def _license_conflicts_with_catalog(declared, catalog_spdx):
+    if not declared or not catalog_spdx:
+        return False
+    d = declared.strip()
+    c = catalog_spdx.strip()
+    if d == c:
+        return False
+    # Generic OFL-1.1 is accepted for both OFL-1.1-RFN and OFL-1.1-no-RFN
+    if d == "OFL-1.1" and c.startswith("OFL-1.1"):
+        return False
+    # Explicit no-RFN conflicts with upstream RFN (subsetting/rename legal trap)
+    if d == "OFL-1.1-no-RFN" and c == "OFL-1.1-RFN":
+        return True
+    if d == "OFL-1.1-RFN" and c == "OFL-1.1-no-RFN":
+        return False
+    # Dual-licensed catalog entries (e.g. "Apache-2.0 OR GPL-3.0-or-later")
+    options = [part.strip() for part in re.split(r"\s+OR\s+", c)]
+    if d in options or any(d == "OFL-1.1" and opt.startswith("OFL-1.1") for opt in options):
+        return False
+    return True
 
 
 def _match_vague(text):
@@ -77,6 +144,18 @@ def _match_ui_words(text):
         if re.search(pat, low):
             hits.append(w)
     return hits
+
+
+def _has_prohibited_cc(text, require_mark_subject=False):
+    for clause in re.split(r"[;；。\n,，]+", text):
+        if not _CC_PROHIBITED_RE.search(clause):
+            continue
+        if require_mark_subject and not _MARK_SUBJECT_RE.search(clause):
+            continue
+        if _CC_EXEMPT_RE.search(clause):
+            continue
+        return True
+    return False
 
 
 def _text(value):
@@ -191,7 +270,7 @@ def _check_governance(g, meta, scale, lifecycle_state, E, W):
     if licenses is None or licenses == "":
         W("governance.assets_license 缺失（建议按 marks/content/fonts/code_tokens 四元切割声明）")
     elif isinstance(licenses, str):
-        if re.search(r"(标识|logo|商标)[^;；。\n]{0,20}\bcc[\s-]?(?:by|0)\b", licenses, re.I):
+        if _has_prohibited_cc(licenses, require_mark_subject=True):
             E("governance.assets_license: 受限主标识严禁套用 CC BY / CC0（改用可撤销商标政策或 Debian 双标分轨）")
         else:
             W("governance.assets_license 为单段文本（建议拆分为 marks/content/fonts/code_tokens 四元对象）")
@@ -201,8 +280,7 @@ def _check_governance(g, meta, scale, lifecycle_state, E, W):
         marks = licenses.get("marks")
         if not _text(marks):
             E("governance.assets_license.marks 缺失（受限主标识许可必填）")
-        elif (re.search(r"\bcc[\s-]?(?:by|0)\b", marks, re.I)
-              and not re.search(r"禁用|不适用|排除|双标|open[\s-]?use|仅开放标", marks, re.I)):
+        elif _has_prohibited_cc(marks, require_mark_subject=False):
             E("governance.assets_license.marks: 受限主标识严禁套用 CC BY / CC0（改用可撤销商标政策或双标分轨）")
         for slot in ("content", "fonts", "code_tokens"):
             if not _text(licenses.get(slot)):
@@ -269,6 +347,9 @@ def validate_brand(d, strict=False, release_check=False):
     if lifecycle_state not in LIFECYCLE_STATES:
         E(f"meta.lifecycle_state 非法（{lifecycle_state}）")
         lifecycle_state = "candidate"
+    profile = meta.get("profile")
+    if profile is not None and (not _text(profile) or profile not in PROFILES):
+        E(f"meta.profile 非法（{profile}，允许：{'|'.join(PROFILES)}）")
     max_rules, max_invariant = RULE_BUDGETS[scale]
     enforce_governance = release_check or lifecycle_state in ("pilot", "active")
 
@@ -359,14 +440,34 @@ def validate_brand(d, strict=False, release_check=False):
         W("assets.contrast_pairs 缺失（建议至少验证主色在浅/深底的 WCAG 2.2 对比度）")
     matrix = list(contrast_matrix(d, local_errs))
 
+    allowed_fonts, denied_fonts = _font_catalog()
     for t in _records(assets, "typefaces", E):
+        tname = t.get("name", "")
         lic = t.get("license", "")
         if not _text(lic) and enforce_governance:
-            E(f"字体 {t.get('name')}: 缺许可证")
+            E(f"字体 {tname}: 缺许可证")
         elif lic and (not _text(lic) or not SPDX_FONT_OK.fullmatch(lic)):
-            (E if enforce_governance else W)(f"字体 {t.get('name')}: 许可「{lic}」非标准 SPDX ID（如 OFL-1.1 / OFL-1.1-RFN / OFL-1.1-no-RFN / Apache-2.0）")
+            (E if enforce_governance else W)(f"字体 {tname}: 许可「{lic}」非标准 SPDX ID（如 OFL-1.1 / OFL-1.1-RFN / OFL-1.1-no-RFN / Apache-2.0 / IPA）")
         if t.get("embeddable") is False:
-            E(f"字体 {t.get('name')}: 禁止嵌入 PDF/EPUB（违反出版准入闸门）")
+            E(f"字体 {tname}: 禁止嵌入 PDF/EPUB（违反出版准入闸门）")
+        nt = _norm_font(tname)
+        if nt in denied_fonts:
+            d_entry = denied_fonts[nt]
+            if _text(lic) and OPEN_FONT_SPDX_RE.fullmatch(lic.strip()):
+                E(f"字体 {tname}: 命中非开源/非 DFSG 警示表（实为 {d_entry.get('actual_license')}），严禁声明为开源许可「{lic}」（{d_entry.get('reason')}）")
+            else:
+                W(f"字体 {tname}: 命中非开源/非 DFSG 警示表（{d_entry.get('actual_license')}；{d_entry.get('reason')}）")
+        elif nt in allowed_fonts:
+            a_entry = allowed_fonts[nt]
+            if _text(lic) and SPDX_FONT_OK.fullmatch(lic.strip()) and _license_conflicts_with_catalog(lic, a_entry.get("spdx", "")):
+                W(f"字体 {tname}: 声明许可「{lic}」与一手核验目录「{a_entry.get('spdx')}」不符（核对上游 {a_entry.get('upstream_url', '')}）")
+        elif nt and enforce_governance:
+            has_source = any(_text(t.get(k)) for k in ("source_url", "upstream_url", "source", "provenance"))
+            verified = bool(t.get("source_verified") is True or t.get("human_reviewed") is True or _text(t.get("reviewed_by")))
+            if not has_source:
+                W(f"字体 {tname}: [T2 未核验] 未收录于 catalog/open-fonts.json 且缺上游出处（source_url/source），发布前须核验一手源码与二进制 name 表以防专有字体改名套壳")
+            elif not verified:
+                W(f"字体 {tname}: [T2 待复核] 目录外字体已填出处但缺人工源码核验签章（source_verified: true 或 reviewed_by），防止伪造 source_url 绕过改名套壳审查")
 
     for lg in _records(assets, "logos", E):
         lg_id = lg.get("id") or lg.get("name") or lg.get("file") or "?"

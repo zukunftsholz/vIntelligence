@@ -199,3 +199,92 @@ class ContractIntegrityTest(unittest.TestCase):
             self.assertIn(path.name, json.loads(response["content"][0]["text"])["errors"][0])
         (self.edition / "DESIGN.md").write_bytes(b'\xff')
         self.assertIn("DESIGN.md", " ".join(validate.validate_contract(self.edition)["errors"]))
+
+    def test_duplicate_design_frontmatter_pointers_are_rejected(self):
+        path = self.edition / "DESIGN.md"
+        design = path.read_text(encoding="utf-8")
+        dup = design.replace("tokens: ./tokens.dtcg.json", "tokens: ./tokens.dtcg.json\ntokens: ./tokens.dtcg.json", 1)
+        path.write_text(dup, encoding="utf-8")
+        res = validate.validate_contract(self.edition)
+        self.assertFalse(res["ok"])
+        self.assertTrue(any("指针重复" in e for e in res["errors"]))
+
+    def test_dtcg_metadata_types_unknown_modes_and_group_diff(self):
+        bad = json.loads(json.dumps(self.data))
+        bad["primitive"]["$extensions"] = ["not-a-dict"]
+        bad["primitive"]["color"]["neutral-0"]["$deprecated"] = 123
+        self.incoming.write_text(json.dumps(bad), encoding="utf-8")
+        res_bad = validate.validate_contract(self.edition)
+        self.assertFalse(res_bad["ok"])
+        self.assertTrue(any("$extensions" in e for e in res_bad["errors"]))
+        self.assertTrue(any("$deprecated" in e for e in res_bad["errors"]))
+
+        extra_mode = json.loads(json.dumps(self.data))
+        extra_mode["semantic"]["brand"]["accent"]["$value"]["high-contrast"] = "{primitive.color.brand-600}"
+        extra_mode["primitive"]["$extensions"] = {"com.figma": {"collection": "Primitives"}}
+        extra_mode["primitive"]["color"]["neutral-600"]["$deprecated"] = "Use neutral-700"
+        self.incoming.write_text(json.dumps(extra_mode), encoding="utf-8")
+        diff_res = validate.diff_tokens(BASE, self.incoming)
+        self.assertTrue(diff_res["ok"], diff_res)
+        self.assertTrue(any("未知模式键" in w for w in diff_res["warnings"]))
+        by_tok = {row["token"]: row for row in diff_res["changed"]}
+        self.assertIn("$group:primitive", by_tok)
+        self.assertEqual(by_tok["primitive.color.neutral-600"]["new_deprecated"], "Use neutral-700")
+
+    def test_css_light_dark_and_explicit_light_theme(self):
+        css_path = self.edition / "tokens.css"
+        css_ld = (
+            ":root {\n"
+            "  color-scheme: light dark;\n"
+            "  --primitive-color-neutral-0: #FFFFFF;\n"
+            "  --primitive-color-neutral-900: #111315;\n"
+            "  --primitive-color-neutral-600: #4B525A;\n"
+            "  --primitive-color-neutral-200: #E4E7EB;\n"
+            "  --primitive-color-brand-600: #1D4ED8;\n"
+            "  --primitive-color-brand-300: #93C5FD;\n"
+            "  --primitive-space-sm: 8px;\n"
+            "  --primitive-space-md: 16px;\n"
+            "  --primitive-space-lg: 24px;\n"
+            "  --primitive-radius-md: 8px;\n"
+            "  --semantic-surface-canvas: light-dark(var(--primitive-color-neutral-0), var(--primitive-color-neutral-900));\n"
+            "  --semantic-ink-primary: light-dark(var(--primitive-color-neutral-900), var(--primitive-color-neutral-0));\n"
+            "  --semantic-ink-muted: light-dark(var(--primitive-color-neutral-600), var(--primitive-color-neutral-200));\n"
+            "  --semantic-brand-accent: light-dark(var(--primitive-color-brand-600), var(--primitive-color-brand-300));\n"
+            "}\n"
+        )
+        css_path.write_text(css_ld, encoding="utf-8")
+        self.assertTrue(validate.validate_contract(self.edition, strict=True)["ok"])
+        css_path.write_text(css_ld.replace("  color-scheme: light dark;\n", ""), encoding="utf-8")
+        res_warn = validate.validate_contract(self.edition, strict=False)
+        self.assertTrue(res_warn["ok"], res_warn)
+        self.assertTrue(any("color-scheme" in w for w in res_warn["warnings"]))
+
+    def test_offline_external_resource_and_reduced_motion_gates(self):
+        # Regular hyperlinks and comments are allowed
+        (self.edition / "brand-book.html").write_text(
+            '<!doctype html><!-- <img src="https://cdn.example.com/a.png"> -->'
+            '<a href="https://example.org">docs</a>',
+            encoding="utf-8",
+        )
+        self.assertTrue(validate.validate_contract(self.edition, strict=True)["ok"])
+
+        # External stylesheet or image srcset is blocked
+        (self.edition / "brand-book.html").write_text(
+            '<!doctype html><link rel="stylesheet" href="https://cdn.example.com/site.css">',
+            encoding="utf-8",
+        )
+        res_ext = validate.validate_contract(self.edition)
+        self.assertFalse(res_ext["ok"])
+        self.assertTrue(any("外部网络资源" in e for e in res_ext["errors"]))
+        (self.edition / "brand-book.html").unlink()
+
+        # Motion files require prefers-reduced-motion
+        (self.edition / "motion.tokens.css").write_text(":root { --motion-base: 200ms; }", encoding="utf-8")
+        res_mot = validate.validate_contract(self.edition)
+        self.assertFalse(res_mot["ok"])
+        self.assertTrue(any("prefers-reduced-motion" in e for e in res_mot["errors"]))
+        (self.edition / "motion.tokens.css").write_text(
+            ":root { --motion-base: 200ms; }\n@media (prefers-reduced-motion: reduce) { :root { --motion-base: 0.01ms; } }",
+            encoding="utf-8",
+        )
+        self.assertTrue(validate.validate_contract(self.edition, strict=True)["ok"])
