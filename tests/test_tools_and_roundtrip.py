@@ -126,7 +126,7 @@ class ToolsAndRoundtripTest(unittest.TestCase):
         self.assertTrue((export_dir / "residue-report.md").is_file())
 
     def test_mcp_8_tools_and_contract_check(self):
-        self.assertEqual(vintelligence_mcp.self_test(), "PASS: initialize, 8 tools, vintelligence_inspect")
+        self.assertEqual(vintelligence_mcp.self_test(), "PASS: initialize, 10 tools, vintelligence_inspect")
         res = vintelligence_mcp.call("vintelligence_check_contract", {"edition": str(ROOT / "templates"), "strict": True})
         self.assertFalse(res["isError"], res)
         parsed = json.loads(res["content"][0]["text"])
@@ -665,3 +665,94 @@ class ToolsAndRoundtripTest(unittest.TestCase):
         self.assertEqual(r_woff["method"], "hmtx_metrics_only")
         self.assertIsNone(r_woff["exact_topology_match_rate"])
         self.assertEqual(r_woff["verdict"], "metrics_similar_verify_outlines")
+
+    def test_dam_svg_logo_forensics(self):
+        sdir = self.work / "svg_audit"
+        sdir.mkdir()
+        (sdir / "mark-mono.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M2 2h20v20H2z"/></svg>',
+            encoding="utf-8",
+        )
+        (sdir / "logo-bad-mono.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#000000" d="M2 2h20v20H2z"/></svg>',
+            encoding="utf-8",
+        )
+        (sdir / "logo-pseudo.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+            '<image href="data:image/png;base64,iVBORw0KGgo=" width="64" height="64"/>'
+            '<text x="4" y="20">Brand</text>'
+            '<script>alert(1)</script>'
+            '<a href="https://cdn.example.com/font.css"/>'
+            '</svg>',
+            encoding="utf-8",
+        )
+        (sdir / "logo-dense.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+            + "".join('<rect x="0" y="0" width="1" height="1"/>' for _ in range(130))
+            + "</svg>",
+            encoding="utf-8",
+        )
+        brand = {"governance": {"assets_license": {"marks": "restricted", "content": "CC-BY-4.0"}}}
+        inv = dam.scan_assets(sdir, brand)
+        by_path = {it["path"]: it for it in inv["items"]}
+        self.assertTrue(by_path["mark-mono.svg"]["svg_metrics"]["uses_current_color"])
+        self.assertFalse(any(w.startswith("mark-mono.svg:") for w in inv["warnings"]), inv["warnings"])
+
+        warns = "\n".join(inv["warnings"])
+        self.assertIn("logo-bad-mono.svg: monochrome mark SVG does not use currentColor", warns)
+        self.assertIn("logo-pseudo.svg: SVG embeds raster <image>", warns)
+        self.assertIn("logo-pseudo.svg: logo SVG contains unoutlined <text>", warns)
+        self.assertIn("logo-pseudo.svg: SVG contains <script>", warns)
+        self.assertIn("logo-pseudo.svg: SVG references external URL", warns)
+        self.assertIn("logo-dense.svg: logo SVG has 130 vector primitives", warns)
+
+    def test_contrast_oklch_and_cvd_advisories_never_fail_strict(self):
+        from tools import contrast, validate
+
+        L_w, C_w, _ = contrast.srgb_to_oklch("#FFFFFF")
+        L_b, C_b, _ = contrast.srgb_to_oklch("#000000")
+        self.assertAlmostEqual(L_w, 1.0, places=2)
+        self.assertAlmostEqual(L_b, 0.0, places=2)
+        self.assertLess(C_w, 0.001)
+        self.assertLess(C_b, 0.001)
+
+        # Red (#C84B31) vs Green (#5C8D3E) collapse under deuteranopia, triggering non-blocking advisory
+        brand = json.loads((ROOT / "templates/brand.json").read_text(encoding="utf-8"))
+        for dom in ("LOGO", "COL", "TYP", "VOI"):
+            brand["identity"][dom] = [{"id": f"{dom}-01", "tier": "invariant", "rule": "保留原件", "test": "核对原件", "source": "A1"}]
+        brand["assets"]["colors"] = [
+            {"name": "Red Alert", "hex": "#C84B31", "dark_hex": "#C64D33"},
+            {"name": "Green Leaf", "hex": "#5C8D3E"},
+        ]
+        brand["assets"]["contrast_pairs"] = [{"fg": "#111315", "bg": "#FFFFFF"}]
+        res = validate.validate_brand(brand, strict=True)
+        self.assertTrue(res["ok"], res)
+        self.assertTrue(any("色觉障碍提示" in a for a in res["advisories"]), res["advisories"])
+        self.assertTrue(any("OKLCH 提示" in a for a in res["advisories"]), res["advisories"])
+
+        # Classic CVD-safe Blue (#1D4ED8) vs Orange (#EA580C) produces no CVD warning
+        brand["assets"]["colors"] = [
+            {"name": "Cobalt", "hex": "#1D4ED8"},
+            {"name": "Amber", "hex": "#EA580C"},
+        ]
+        self.assertEqual(contrast.advisory_palette_checks(brand), [])
+
+    def test_mcp_fonts_and_compare_fonts_tools(self):
+        r_pairs = vintelligence_mcp.call("vintelligence_fonts", {"pairings": True})
+        self.assertFalse(r_pairs["isError"], r_pairs)
+        self.assertEqual(len(json.loads(r_pairs["content"][0]["text"])["pairings"]), 8)
+
+        r_t2 = vintelligence_mcp.call("vintelligence_fonts", {"check": "汀鹭文楷"})
+        self.assertFalse(r_t2["isError"], r_t2)
+        self.assertEqual(json.loads(r_t2["content"][0]["text"])["tier"], "T2")
+
+        r_t3 = vintelligence_mcp.call("vintelligence_fonts", {"check": "仓耳今楷"})
+        self.assertTrue(r_t3["isError"])
+        self.assertEqual(json.loads(r_t3["content"][0]["text"])["tier"], "T3")
+
+        # Reject bool passed to integer parameter
+        bad_int = vintelligence_mcp.respond({
+            "jsonrpc": "2.0", "id": 9, "method": "tools/call",
+            "params": {"name": "vintelligence_fonts", "arguments": {"limit": True}},
+        })
+        self.assertEqual(bad_int["error"]["code"], -32602)

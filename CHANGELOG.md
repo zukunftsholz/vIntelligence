@@ -3,6 +3,18 @@
 All notable framework changes to **vIntelligence** are documented here.
 The specification schema remains `"$spec": "vintelligence/3.0"` across `v3.x` releases.
 
+## [Unreleased]
+
+### Added
+- **SVG Logo Forensics** (`tools/dam.py`): inspects SVG brand assets for embedded raster `<image>` elements, unoutlined `<text>`, inline `<script>`/event handlers, external network URLs, missing `viewBox`/dimensions, monochrome `mark-mono` assets missing `currentColor`, and high primitive complexity (`> 120` primitives).
+- **Non-Blocking OKLCH & CVD Advisories** (`tools/contrast.py`, `tools/validate.py`): pure-stdlib OKLab/OKLCH conversion and Machado (2009) linear-sRGB Deuteranopia/Protanopia simulation surfaced as non-blocking `advisories` (never failing `--strict`).
+- **Deterministic Token-to-CSS Compiler** (`tools/vintelligence_contract.py::compile_tokens_css`, `tools/vintelligence.py compile-tokens`): compiles `tokens.dtcg.json` directly into isomorphic `tokens.css` (with light/dark modes and optional Tailwind v4 `@theme` bridge) that round-trips through `contract --strict` with zero drift.
+- **10-Tool MCP Server** (`tools/vintelligence_mcp.py`): exposes `vintelligence_fonts` and `vintelligence_compare_fonts` alongside existing tools with strict integer/boolean schema validation.
+- **Automated Tag Release Workflow** (`.github/workflows/release.yml`): verifies tests and contracts on `v*.*.*` tags and publishes GitHub Releases from `CHANGELOG.md`.
+
+### Fixed
+- **CI Runner Stability & Node 24 Actions** (`.github/workflows/ci.yml`): pinned macOS matrix leg to `macos-15` (avoiding `macos-latest`/`macos-26-arm64` runner queue timeouts), upgraded `actions/checkout@v7` and `actions/setup-python@v7`, added `workflow_dispatch`, `concurrency`, `timeout-minutes: 15`, and smoke checks for `fonts` and `compile-tokens`.
+
 ## [v3.1.0] - 2026-12-31
 
 ### Added

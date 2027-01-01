@@ -106,6 +106,10 @@ def role_for(path, logos):
     return "mark-full" if path.name in logos else "other"
 
 
+_SVG_PRIMITIVES = {"path", "circle", "rect", "ellipse", "polygon", "polyline", "line"}
+_SVG_EXT_URL_RE = re.compile(r"""(?:https?:)?//[^"'()\s<>]+""", re.I)
+
+
 def svg_info(path):
     root = ET.parse(path).getroot()
     if root.tag not in ("svg", "{%s}svg" % SVG):
@@ -118,7 +122,74 @@ def svg_info(path):
         if not re.fullmatch(r"(?:\d*\.)?\d+(?:px)?", value):
             value = dims[index] if len(dims) == 4 else "0"
         info[key] = float(value.rstrip("px"))
+
+    primitives = 0
+    has_embedded_raster = False
+    has_live_text = False
+    has_script = False
+    uses_current_color = False
+    external_refs = []
+    for elem in root.iter():
+        local = elem.tag.split("}", 1)[-1].lower()
+        if local in _SVG_PRIMITIVES:
+            primitives += 1
+        elif local == "image":
+            has_embedded_raster = True
+        elif local in ("text", "tspan"):
+            has_live_text = True
+        elif local == "script":
+            has_script = True
+        elif local == "style" and elem.text:
+            if "currentcolor" in elem.text.lower():
+                uses_current_color = True
+            for m in _SVG_EXT_URL_RE.findall(elem.text):
+                if not m.lower().startswith("http://www.w3.org/") and m not in external_refs:
+                    external_refs.append(m)
+        for attr_k, attr_v in elem.attrib.items():
+            ak = attr_k.split("}", 1)[-1].lower()
+            av = str(attr_v or "").strip()
+            if ak.startswith("on"):
+                has_script = True
+            if ak in ("fill", "stroke", "color", "style") and "currentcolor" in av.lower():
+                uses_current_color = True
+            if ak in ("href", "src", "style") and av:
+                for m in _SVG_EXT_URL_RE.findall(av):
+                    if not m.lower().startswith("http://www.w3.org/") and m not in external_refs:
+                        external_refs.append(m)
+
+    info["svg_metrics"] = {
+        "primitives": primitives,
+        "has_embedded_raster": has_embedded_raster,
+        "has_live_text": has_live_text,
+        "has_script": has_script,
+        "uses_current_color": uses_current_color,
+        "external_refs": external_refs[:4],
+    }
     return root, info
+
+
+def audit_svg_mark(info, role, filename=""):
+    """Flag common SVG brand asset failures (pseudo-vector bitmaps, live text, scripts, external URLs)."""
+    issues = []
+    m = info.get("svg_metrics") if isinstance(info, dict) else None
+    if not isinstance(m, dict):
+        return issues
+    if m.get("has_embedded_raster"):
+        issues.append("SVG embeds raster <image> element (pseudo-vector; supply native vector paths)")
+    if m.get("has_script"):
+        issues.append("SVG contains <script> or inline event handler (strip executable content from brand assets)")
+    if m.get("external_refs"):
+        issues.append(f"SVG references external URL ({m['external_refs'][0]}) — breaks offline self-containment")
+    if not info.get("viewBox") or info.get("width", 0) <= 0 or info.get("height", 0) <= 0:
+        issues.append("SVG missing valid viewBox or positive width/height (risks cross-media scaling distortion)")
+    if role.startswith("mark-") or role == "favicon":
+        if m.get("has_live_text"):
+            issues.append("logo SVG contains unoutlined <text> (convert text to vector paths to prevent font substitution)")
+        if role == "mark-mono" and not m.get("uses_current_color"):
+            issues.append("monochrome mark SVG does not use currentColor (harder to adapt across light/dark/forced-colors)")
+        if m.get("primitives", 0) > 120:
+            issues.append(f"logo SVG has {m['primitives']} vector primitives (verify legibility at 20px / 10mm minimum size)")
+    return issues
 
 
 def jpeg_size(path):
@@ -824,8 +895,11 @@ def scan_assets(assets_dir, brand_data=None):
             warnings.append(f"{rel}: missing license ({slot})")
         try:
             if ext == ".svg":
-                item.update(svg_info(path)[1])
+                _, sinfo = svg_info(path)
+                item.update(sinfo)
                 vectors.add(role)
+                for note in audit_svg_mark(sinfo, role, filename=rel):
+                    warnings.append(f"{rel}: {note}")
             elif ext == ".png":
                 with path.open("rb") as stream:
                     header = stream.read(24)

@@ -9,10 +9,10 @@ import sys
 from pathlib import Path
 
 if __package__:
-    from . import build_kit, dam, snapshot, vintelligence_mcp, validate
+    from . import build_kit, dam, snapshot, vintelligence_contract, vintelligence_mcp, validate
     from .vintelligence_io import load, load_brand, save
 else:
-    import build_kit, dam, snapshot, vintelligence_mcp, validate
+    import build_kit, dam, snapshot, vintelligence_contract, vintelligence_mcp, validate
     from vintelligence_io import load, load_brand, save
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +35,7 @@ def _invalid_state_path(state_path):
 def _check_state_path(args, state_path):
     state = state_path.resolve()
     suffix = state.suffix.lower()
-    for key in ("draft", "anchors", "brand", "a", "b", "base", "incoming", "source", "target", "edition", "o"):
+    for key in ("draft", "anchors", "brand", "a", "b", "base", "incoming", "source", "target", "edition", "tokens", "o"):
         value = getattr(args, key, None)
         if not value:
             continue
@@ -522,6 +522,10 @@ def main():
     s.add_argument("edition"); s.add_argument("--strict", action="store_true")
     s = sub.add_parser("diff-tokens", help="Diff baseline vs incoming tokens.dtcg.json for Figma/Stitch round-trip")
     s.add_argument("base"); s.add_argument("incoming"); s.add_argument("--brand")
+    s = sub.add_parser("compile-tokens", help="Deterministically compile tokens.dtcg.json into isomorphic tokens.css")
+    s.add_argument("tokens", help="Path to tokens.dtcg.json")
+    s.add_argument("-o", help="Optional output CSS path (prints to stdout when omitted)")
+    s.add_argument("--tailwind", action="store_true", help="Append Tailwind CSS v4 @theme semantic bridge")
     s = sub.add_parser("fonts", help="Browse verified T0 open-source fonts or check a font name / local font file")
     s.add_argument("--role", help="Filter by role (e.g. editorial-serif, cjk-kai, mono)")
     s.add_argument("--script", help="Filter by script (e.g. Hans, Hant, Jpan, Kore, CJK, Latn, Arab)")
@@ -560,6 +564,18 @@ def main():
         return fonts_cmd(a)
     if a.cmd == "compare-fonts":
         return compare_fonts_cmd(a)
+    if a.cmd == "compile-tokens" and not a.o:
+        try:
+            css_text = vintelligence_contract.compile_tokens_css(a.tokens, tailwind=a.tailwind)
+        except (OSError, ValueError, TypeError, RecursionError) as exc:
+            report(dict(status="error", stage="compile-tokens", errors=[str(exc)], artifacts=[]), a.format)
+            return 1
+        if a.format == "json":
+            _emit_bounded_json({"status": "ok", "stage": "compile-tokens", "source": Path(a.tokens).name,
+                                "bytes": len(css_text.encode("utf-8")), "tailwind": bool(a.tailwind)})
+        else:
+            sys.stdout.write(css_text)
+        return 0
     state_path = Path(a.state) if a.state else STATE
     if _invalid_state_path(state_path):
         report(dict(status="error", stage="inspect" if a.cmd == "inspect" else a.cmd,
@@ -669,6 +685,23 @@ def main():
             )
             if not res["ok"]:
                 rc = 1
+        elif a.cmd == "compile-tokens":
+            inputs = (a.tokens,)
+            css_text = vintelligence_contract.compile_tokens_css(a.tokens, tailwind=a.tailwind)
+            out_path = Path(a.o)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp_path = out_path.parent / f".{out_path.name}.{os.getpid()}.tmp"
+            try:
+                tmp_path.write_text(css_text, encoding="utf-8")
+                os.replace(tmp_path, out_path)
+            except OSError:
+                try:
+                    tmp_path.unlink()
+                except OSError:
+                    pass
+                raise
+            paths = [out_path]
+            extra["summary"] = f"compiled {Path(a.tokens).name} -> {out_path.name} ({len(css_text.encode('utf-8'))} bytes)"
         result = state_update("error" if rc else "ok", stage, brand, paths, inputs, artifact_root,
                               state_path=state_path, extra=extra)
     except (OSError, ValueError, TypeError, RecursionError) as exc:

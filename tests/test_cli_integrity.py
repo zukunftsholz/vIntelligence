@@ -255,3 +255,19 @@ class CliIntegrityTest(unittest.TestCase):
         self.assertEqual(cmp_res["verdict"], "high_similarity_suspected_clone")
         self.assertEqual(cmp_res["exact_topology_match_rate"], 1.0)
         self.assertFalse(self.state.exists())
+
+    def test_compile_tokens_cli_stdout_and_file_write(self):
+        css_stdout = self.cli("compile-tokens", ROOT / "templates/tokens.dtcg.json")
+        self.assertIn("--semantic-ink-primary: var(--primitive-color-neutral-900);", css_stdout)
+        self.assertFalse(self.state.exists())
+
+        out_json = self.cli("compile-tokens", ROOT / "templates/tokens.dtcg.json", "--tailwind", "--format=json")
+        self.assertLess(len(out_json.encode("utf-8")), 2048)
+        self.assertTrue(json.loads(out_json)["tailwind"])
+        self.assertFalse(self.state.exists())
+
+        dest = self.work / "compiled.css"
+        self.cli("compile-tokens", ROOT / "templates/tokens.dtcg.json", "--tailwind", "-o", dest)
+        self.assertTrue(dest.is_file())
+        self.assertIn("@theme {", dest.read_text(encoding="utf-8"))
+        self.assertTrue(self.state.is_file())

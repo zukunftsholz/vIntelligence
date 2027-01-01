@@ -16,11 +16,11 @@ except Exception:
     pass
 
 if __package__:
-    from .contrast import HEX_RE, contrast_matrix, contrast_ratio, is_hex, rel_lum
+    from .contrast import HEX_RE, advisory_palette_checks, contrast_matrix, contrast_ratio, is_hex, rel_lum
     from .vintelligence_contract import DTCG_TYPES, diff_tokens, validate_contract
     from .vintelligence_io import SPEC, load
 else:
-    from contrast import HEX_RE, contrast_matrix, contrast_ratio, is_hex, rel_lum
+    from contrast import HEX_RE, advisory_palette_checks, contrast_matrix, contrast_ratio, is_hex, rel_lum
     from vintelligence_contract import DTCG_TYPES, diff_tokens, validate_contract
     from vintelligence_io import SPEC, load
 
@@ -587,11 +587,13 @@ def validate_brand(d, strict=False, release_check=False):
         _check_architecture(arch, scale, rules, E, W)
         _check_governance(_object(d, "governance", E), meta, scale, lifecycle_state, E, W)
 
+    advisories = advisory_palette_checks(d)
     ok = not local_errs and not (strict and local_warns)
     return {
         "ok": ok,
         "errors": local_errs,
         "warnings": local_warns,
+        "advisories": advisories,
         "contrast_matrix": matrix,
         "summary": {
             "rules": len(rules),
@@ -612,7 +614,7 @@ def validate_file(path, strict=False, release_check=False):
     try:
         data = load(path)
     except (ValueError, OSError, RecursionError) as exc:
-        return dict(ok=False, errors=[f"FATAL cannot parse JSON: {exc}"], warnings=[], summary={}, contrast_matrix=[])
+        return dict(ok=False, errors=[f"FATAL cannot parse JSON: {exc}"], warnings=[], advisories=[], summary={}, contrast_matrix=[])
     return validate_brand(data, strict=strict, release_check=release_check)
 
 
@@ -646,6 +648,8 @@ def main(path, strict=False, release_check=False, fmt="text", contract=False):
         print("ERROR  ", m)
     for m in res["warnings"]:
         print("WARN   ", m)
+    for m in res.get("advisories", []):
+        print("NOTE   ", m)
     print("PASS" if res["ok"] else "FAIL")
     return 0 if res["ok"] else 1
 

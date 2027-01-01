@@ -559,3 +559,70 @@ def validate_contract(edition_dir, strict=False):
                    has_tokens_css=css.is_file(), has_components_manifest=manifest.is_file())
     return dict(ok=not errors and not (strict and warnings), errors=errors, warnings=warnings,
                 summary=summary, contrast_checks=checks)
+
+
+def _format_css_value(value):
+    if isinstance(value, dict) and "unit" in value and "value" in value:
+        return f"{value['value']}{value['unit']}"
+    raw = str(value).strip()
+    target = _alias(raw)
+    if target:
+        return "var(--" + target.replace(".", "-") + ")"
+    return raw
+
+
+def compile_tokens_css(dtcg_path, tailwind=False):
+    """Deterministically compile tokens.dtcg.json into isomorphic CSS custom properties (no UI templates)."""
+    p = Path(dtcg_path)
+    errors, warnings = [], []
+    tokens, resolved = _read_tokens(p, errors, warnings, label=p.name)
+    _contrast(tokens, resolved, errors)
+    if errors:
+        raise ValueError("; ".join(errors))
+
+    root_lines = ["  color-scheme: light dark;"]
+    dark_lines = []
+    tw_lines = []
+
+    for name, info in tokens.items():
+        css_var = "--" + name.replace(".", "-")
+        mode_map = _modes(info["$value"])
+        light_raw = mode_map.get("light")
+        dark_raw = mode_map.get("dark")
+        scalar = isinstance(light_raw, (str, int, float)) or (isinstance(light_raw, dict) and "unit" in light_raw)
+        if not scalar:
+            continue
+        light_css = _format_css_value(light_raw)
+        root_lines.append(f"  {css_var}: {light_css};")
+        if dark_raw is not None and _css_value(dark_raw) != _css_value(light_raw):
+            dark_lines.append(f"  {css_var}: {_format_css_value(dark_raw)};")
+
+        if tailwind:
+            kind = info.get("$type", "")
+            slug = name[len("semantic."):].replace(".", "-") if name.startswith("semantic.") else name.replace(".", "-")
+            if kind == "color" and name.startswith("semantic."):
+                tw_lines.append(f"  --color-{slug}: var({css_var});")
+            elif kind == "fontFamily":
+                tw_lines.append(f"  --font-{slug}: var({css_var});")
+            elif kind == "dimension" and "radius" in name:
+                tw_lines.append(f"  --radius-{slug}: var({css_var});")
+
+    chunks = [
+        f"/* Isomorphic CSS custom properties compiled from {p.name} */",
+        ":root {\n" + "\n".join(root_lines) + "\n}",
+        "[data-theme=\"light\"] {\n  color-scheme: light;\n}",
+    ]
+    if dark_lines:
+        indented_dark = "\n".join("  " + ln for ln in dark_lines)
+        chunks.append(
+            "@media (prefers-color-scheme: dark) {\n"
+            "  :root:not([data-theme=\"light\"]) {\n"
+            "    color-scheme: dark;\n"
+            + indented_dark + "\n"
+            "  }\n"
+            "}"
+        )
+        chunks.append("[data-theme=\"dark\"] {\n  color-scheme: dark;\n" + "\n".join(dark_lines) + "\n}")
+    if tailwind and tw_lines:
+        chunks.append("/* Optional Tailwind CSS v4 @theme bridge */\n@theme {\n" + "\n".join(tw_lines) + "\n}")
+    return "\n\n".join(chunks) + "\n"

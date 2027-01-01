@@ -1,6 +1,6 @@
 # vIntelligence
 
-> Open-source, local-first brand guidelines and design token framework (`vintelligence/3.0`) for open-source communities, solo creators, and nonprofits. A lightweight alternative to Frontify with zero-dependency Python 3.8+ validation, WCAG 2.2 contrast checking, W3C DTCG tokens, `DESIGN.md`, Figma/Stitch MCP round-trip contracts, and an optional 8-tool stdio MCP server.
+> Open-source, local-first brand guidelines and design token framework (`vintelligence/3.0`) for open-source communities, solo creators, and nonprofits. A lightweight alternative to Frontify with zero-dependency Python 3.8+ validation, WCAG 2.2 contrast & OKLCH/CVD advisories, W3C DTCG tokens & deterministic CSS compiler, `DESIGN.md`, Figma/Stitch MCP round-trip contracts, SVG/OpenType asset forensics, and an optional 10-tool stdio MCP server.
 
 ## Primary Entry Points
 

@@ -15,10 +15,12 @@ else:
 TOOLS = []
 
 
-def register(name, description, required=(), optional=(), bool_optional=()):
+def register(name, description, required=(), optional=(), bool_optional=(), int_optional=()):
     props = {key: {"type": "string"} for key in required + optional}
     for key in bool_optional:
         props[key] = {"type": "boolean"}
+    for key in int_optional:
+        props[key] = {"type": "integer"}
     TOOLS.append(dict(
         name="vintelligence_" + name,
         description=description,
@@ -38,6 +40,10 @@ register("strip_draft", "Quarantine draft prose and extract anchors", ("draft", 
 register("scan_assets", "Inventory assets into a JSON file", ("assets_dir", "out"), ("brand",))
 register("build_kit", "Copy every file from a reviewed public static edition to a new directory",
          ("edition", "out"), bool_optional=("with_motion",))
+register("fonts", "Browse 258 verified T0 open-source fonts, anti-collapse pairings, or check a font name / local binary against T0-T3 trust tiers",
+         optional=("role", "script", "spdx", "mood", "check"), bool_optional=("variable", "pairings"), int_optional=("limit",))
+register("compare_fonts", "Stratified-sampling seek-only contour/metric comparison between two local font files to detect renamed clones",
+         ("suspect", "reference"), int_optional=("samples",))
 
 
 def call(name, args, state_path=None):
@@ -51,6 +57,8 @@ def call(name, args, state_path=None):
         if expected == "string" and not isinstance(value, str):
             raise ValueError("Invalid argument: " + key)
         if expected == "boolean" and not isinstance(value, bool):
+            raise ValueError("Invalid argument: " + key)
+        if expected == "integer" and (not isinstance(value, int) or isinstance(value, bool)):
             raise ValueError("Invalid argument: " + key)
 
     if name == "vintelligence_guide":
@@ -70,6 +78,7 @@ def call(name, args, state_path=None):
 
 
 def _run_cli(name, args, state_path):
+    read_only_font_tool = False
     if name == "vintelligence_inspect":
         cmd = ["inspect"]
     elif name == "vintelligence_strip_draft":
@@ -78,12 +87,29 @@ def _run_cli(name, args, state_path):
         cmd = ["assets", "scan", args["assets_dir"], "-o", args["out"]]
         if "brand" in args:
             cmd.extend(["--brand", args["brand"]])
+    elif name == "vintelligence_fonts":
+        read_only_font_tool = True
+        cmd = ["fonts"]
+        for opt in ("role", "script", "spdx", "mood", "check"):
+            if opt in args and args[opt]:
+                cmd.extend(["--" + opt, args[opt]])
+        if args.get("variable"):
+            cmd.append("--variable")
+        if args.get("pairings"):
+            cmd.append("--pairings")
+        if "limit" in args:
+            cmd.extend(["--limit", str(args["limit"])])
+    elif name == "vintelligence_compare_fonts":
+        read_only_font_tool = True
+        cmd = ["compare-fonts", args["suspect"], args["reference"]]
+        if "samples" in args:
+            cmd.extend(["--samples", str(args["samples"])])
     else:
         cmd = ["build", args["edition"], "-o", args["out"]]
         if args.get("with_motion"):
             cmd.append("--with-motion")
 
-    if state_path is not None:
+    if state_path is not None and not read_only_font_tool:
         cmd.extend(["--state", str(state_path)])
     run = subprocess.run([sys.executable, "-B", "-X", "utf8", str(HERE / "vintelligence.py"), "--format", "json", *cmd],
                          stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8")
@@ -162,9 +188,9 @@ def self_test(state_path=None):
     sink = io.StringIO()
     serve(source, sink, state_path)
     hello, listing, inspect = [json.loads(line)["result"] for line in sink.getvalue().splitlines()]
-    if not hello["protocolVersion"] or len(listing["tools"]) != 8 or inspect["isError"] or "status" not in json.loads(inspect["content"][0]["text"]):
+    if not hello["protocolVersion"] or len(listing["tools"]) != len(TOOLS) or inspect["isError"] or "status" not in json.loads(inspect["content"][0]["text"]):
         raise ValueError("MCP self-test failed")
-    return "PASS: initialize, 8 tools, vintelligence_inspect"
+    return f"PASS: initialize, {len(TOOLS)} tools, vintelligence_inspect"
 
 
 if __name__ == "__main__":

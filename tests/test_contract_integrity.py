@@ -288,3 +288,19 @@ class ContractIntegrityTest(unittest.TestCase):
             encoding="utf-8",
         )
         self.assertTrue(validate.validate_contract(self.edition, strict=True)["ok"])
+
+    def test_compile_tokens_css_roundtrips_strict_zero_drift(self):
+        from tools import vintelligence_contract
+
+        repo_root = STARTER.parent
+        for src_name in ("templates", "examples/minimal"):
+            with self.subTest(source=src_name):
+                ed = shutil.copytree(repo_root / src_name, self.edition.parent / src_name.replace("/", "_"))
+                compiled = vintelligence_contract.compile_tokens_css(ed / "tokens.dtcg.json", tailwind=True)
+                self.assertIn("@theme {", compiled)
+                self.assertIn("--color-ink-primary: var(--semantic-ink-primary);", compiled)
+                (ed / "tokens.css").write_text(compiled, encoding="utf-8")
+                res = validate.validate_contract(ed, strict=True)
+                self.assertTrue(res["ok"], res)
+                self.assertEqual(res["errors"], [])
+                self.assertEqual(res["warnings"], [])
