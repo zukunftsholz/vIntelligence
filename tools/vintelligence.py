@@ -35,7 +35,7 @@ def _invalid_state_path(state_path):
 def _check_state_path(args, state_path):
     state = state_path.resolve()
     suffix = state.suffix.lower()
-    for key in ("draft", "anchors", "brand", "a", "b", "base", "incoming", "source", "target", "edition", "tokens", "o"):
+    for key in ("draft", "anchors", "brand", "a", "b", "base", "incoming", "source", "target", "edition", "tokens", "figma", "assets", "o"):
         value = getattr(args, key, None)
         if not value:
             continue
@@ -304,7 +304,7 @@ def fonts_cmd(args):
         p = Path(target)
         if p.is_file():
             try:
-                fmeta = dam.font_info(p)
+                fmeta = dam.font_info(p, face_index=getattr(args, "face_index", 0))
                 issues = dam.audit_font_metadata(fmeta, filename=p.name)
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 err = {"status": "error", "stage": "fonts check", "target": p.name, "errors": [str(exc)], "artifacts": []}
@@ -346,6 +346,9 @@ def fonts_cmd(args):
                 "upstream_url": a_hit["upstream_url"] if a_hit else "", "denylist_match": d_hit["family"] if d_hit else "",
                 "errors": errors, "warnings": warnings,
             }
+            if fmeta.get("face_count", 1) > 1:
+                payload["face_index"] = fmeta.get("face_index", 0)
+                payload["face_count"] = fmeta["face_count"]
             if args.format == "json":
                 _emit_bounded_json(payload)
             else:
@@ -483,7 +486,11 @@ def fonts_cmd(args):
 def compare_fonts_cmd(args):
     """Read-only stratified-sampling geometry & metric comparison between two local font files."""
     try:
-        res = dam.compare_fonts(args.suspect, args.reference, sample_size=args.samples)
+        res = dam.compare_fonts(
+            args.suspect, args.reference, sample_size=args.samples,
+            suspect_face=getattr(args, "suspect_face", 0),
+            reference_face=getattr(args, "reference_face", 0),
+        )
     except (OSError, ValueError, KeyError, TypeError) as exc:
         err = {"status": "error", "stage": "compare-fonts", "errors": [str(exc)], "artifacts": []}
         report(err, args.format)
@@ -496,11 +503,60 @@ def compare_fonts_cmd(args):
         bar = "...." if flagged else "===="
         print(f"[{bar}] {res['verdict']} · {res['suspect']} vs {res['reference']}")
         print(f"method={res['method']} · shared={res['shared_codepoints']} (CJK={res['cjk_shared_codepoints']}) · sampled={res['sampled_glyphs']} (CJK={res['cjk_sampled']}) · compared={res['non_empty_compared']}")
-        if res["exact_topology_match_rate"] is not None:
+        if res["exact_topology_match_rate"] is not None and res["bbox_width_match_rate"] is not None:
             print(f"exact_topology={res['exact_topology_match_rate'] * 100:.1f}% · bbox_width={res['bbox_width_match_rate'] * 100:.1f}% · advance_width={res['advance_width_match_rate'] * 100:.1f}%")
+        elif res["exact_topology_match_rate"] is not None:
+            print(f"cff_charstring_match={res['exact_topology_match_rate'] * 100:.1f}% · advance_lsb_match={res['advance_width_match_rate'] * 100:.1f}%")
         else:
             print(f"advance_lsb_match={res['advance_width_match_rate'] * 100:.1f}% (outline tables unavailable in this container; compare raw TTF/OTF if needed)")
     return 0
+
+
+def specs_cmd(args):
+    """Read-only lookup for catalog/media-specs.json (print formats, bindings, publishing zones, digital & docs themes)."""
+    cat_path = ROOT / "catalog" / "media-specs.json"
+    if not cat_path.is_file():
+        report({"status": "error", "stage": "specs", "errors": ["Missing catalog/media-specs.json"], "artifacts": []}, args.format)
+        return 1
+    cat = load(cat_path)
+    cats = ("print", "bindings", "publishing", "digital", "docs")
+    wanted = (args.category,) if args.category else cats
+    q = (args.query or "").strip().lower()
+    rows = []
+    for cname in wanted:
+        for item in cat.get(cname, []):
+            if q and q not in json.dumps(item, ensure_ascii=False).lower():
+                continue
+            row = dict(item, category=cname)
+            rows.append(row)
+    payload = {"status": "ok", "stage": "specs", "total": len(rows), "returned": len(rows), "items": rows}
+    if args.format == "json":
+        _emit_bounded_json(payload, list_key="items")
+    else:
+        print(f"[====] ok · media specs ({len(rows)} entries)")
+        for r in rows:
+            title = r.get("name") or r.get("standard") or r.get("id")
+            print(f"  [{r['category']}] {r['id']} · {title}")
+            note = r.get("notes") or r.get("creep_note") or ""
+            if note:
+                print(f"    {note}")
+    return 0
+
+
+def _atomic_write_text(out_path, text):
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = out_path.parent / f".{out_path.name}.{os.getpid()}.tmp"
+    try:
+        tmp_path.write_text(text, encoding="utf-8")
+        os.replace(tmp_path, out_path)
+    except OSError:
+        try:
+            tmp_path.unlink()
+        except OSError:
+            pass
+        raise
+    return out_path
 
 
 def main():
@@ -525,7 +581,22 @@ def main():
     s = sub.add_parser("compile-tokens", help="Deterministically compile tokens.dtcg.json into isomorphic tokens.css")
     s.add_argument("tokens", help="Path to tokens.dtcg.json")
     s.add_argument("-o", help="Optional output CSS path (prints to stdout when omitted)")
-    s.add_argument("--tailwind", action="store_true", help="Append Tailwind CSS v4 @theme semantic bridge")
+    s.add_argument("--target", choices=list(vintelligence_contract.COMPILE_TARGETS), help="CSS bridge target (css, tailwind, docusaurus, vitepress)")
+    s.add_argument("--tailwind", action="store_true", help="Shorthand for --target tailwind")
+    s = sub.add_parser("tokens-to-figma", help="Export tokens.dtcg.json to Figma Variables JSON")
+    s.add_argument("tokens", help="Path to tokens.dtcg.json")
+    s.add_argument("-o", help="Optional output JSON path (prints to stdout when omitted)")
+    s = sub.add_parser("tokens-from-figma", help="Import Figma Variables JSON into W3C DTCG JSON for diff-tokens")
+    s.add_argument("figma", help="Path to Figma Variables JSON")
+    s.add_argument("-o", help="Optional output DTCG JSON path (prints to stdout when omitted)")
+    s = sub.add_parser("reuse-toml", help="Generate REUSE 3.3 REUSE.toml from four-way brand licensing")
+    s.add_argument("brand", help="Path to brand.json")
+    s.add_argument("--assets", help="Optional dam.scan_assets JSON inventory")
+    s.add_argument("--holder", help="Optional SPDX-FileCopyrightText holder override")
+    s.add_argument("-o", help="Optional output REUSE.toml path (prints to stdout when omitted)")
+    s = sub.add_parser("specs", help="Query cross-media physical print, binding, publishing, digital & docs-theme specs")
+    s.add_argument("--category", choices=["print", "bindings", "publishing", "digital", "docs"])
+    s.add_argument("--query", help="Substring search across spec IDs, names, standards and notes")
     s = sub.add_parser("fonts", help="Browse verified T0 open-source fonts or check a font name / local font file")
     s.add_argument("--role", help="Filter by role (e.g. editorial-serif, cjk-kai, mono)")
     s.add_argument("--script", help="Filter by script (e.g. Hans, Hant, Jpan, Kore, CJK, Latn, Arab)")
@@ -534,11 +605,14 @@ def main():
     s.add_argument("--mood", help="Substring search across family, aliases, mood, designer")
     s.add_argument("--pairings", action="store_true", help="Show curated anti-collapse pairing archetypes")
     s.add_argument("--check", help="Verify a font family name or local font file against T0-T3 trust tiers")
+    s.add_argument("--face-index", type=int, default=0, help="TTC subfont index when checking .ttc files (default: 0)")
     s.add_argument("--limit", type=int, default=16, help="Max font rows to return (default: 16)")
     s = sub.add_parser("compare-fonts", help="Stratified-sampling contour/metric comparison to detect renamed font clones")
     s.add_argument("suspect", help="Suspect font file (.ttf/.otf/.ttc/.woff)")
     s.add_argument("reference", help="Reference commercial or upstream font file (.ttf/.otf/.ttc/.woff)")
     s.add_argument("--samples", type=int, default=128, help="Max stratified glyph samples (default: 128)")
+    s.add_argument("--suspect-face", type=int, default=0, help="TTC face index for suspect font (default: 0)")
+    s.add_argument("--reference-face", type=int, default=0, help="TTC face index for reference font (default: 0)")
     sub.add_parser("inspect")
     assets = sub.add_parser("assets").add_subparsers(dest="action", required=True)
     s = assets.add_parser("scan")
@@ -564,17 +638,52 @@ def main():
         return fonts_cmd(a)
     if a.cmd == "compare-fonts":
         return compare_fonts_cmd(a)
+    if a.cmd == "specs":
+        return specs_cmd(a)
     if a.cmd == "compile-tokens" and not a.o:
         try:
-            css_text = vintelligence_contract.compile_tokens_css(a.tokens, tailwind=a.tailwind)
+            mode_target = a.target or ("tailwind" if a.tailwind else "css")
+            css_text = vintelligence_contract.compile_tokens_css(a.tokens, target=mode_target)
         except (OSError, ValueError, TypeError, RecursionError) as exc:
             report(dict(status="error", stage="compile-tokens", errors=[str(exc)], artifacts=[]), a.format)
             return 1
         if a.format == "json":
             _emit_bounded_json({"status": "ok", "stage": "compile-tokens", "source": Path(a.tokens).name,
-                                "bytes": len(css_text.encode("utf-8")), "tailwind": bool(a.tailwind)})
+                                "bytes": len(css_text.encode("utf-8")), "target": mode_target,
+                                "tailwind": mode_target == "tailwind"})
         else:
             sys.stdout.write(css_text)
+        return 0
+    if a.cmd in ("tokens-to-figma", "tokens-from-figma") and not a.o:
+        try:
+            out_obj = (
+                vintelligence_contract.export_figma_variables(a.tokens)
+                if a.cmd == "tokens-to-figma"
+                else vintelligence_contract.import_figma_variables(a.figma)
+            )
+        except (OSError, ValueError, TypeError, RecursionError) as exc:
+            report(dict(status="error", stage=a.cmd, errors=[str(exc)], artifacts=[]), a.format)
+            return 1
+        if a.format == "json":
+            encoded = json.dumps(out_obj, ensure_ascii=False, indent=2)
+            _emit_bounded_json({"status": "ok", "stage": a.cmd, "bytes": len(encoded.encode("utf-8")),
+                                "collections": len(out_obj.get("collections", [])) if a.cmd == "tokens-to-figma" else None})
+        else:
+            print(json.dumps(out_obj, ensure_ascii=False, indent=2))
+        return 0
+    if a.cmd == "reuse-toml" and not a.o:
+        try:
+            bdata = load_brand(a.brand)
+            inv = load(a.assets) if a.assets else None
+            toml_text = dam.generate_reuse_toml(bdata, assets_inventory=inv, copyright_holder=a.holder)
+        except (OSError, ValueError, TypeError, RecursionError) as exc:
+            report(dict(status="error", stage="reuse-toml", errors=[str(exc)], artifacts=[]), a.format)
+            return 1
+        if a.format == "json":
+            _emit_bounded_json({"status": "ok", "stage": "reuse-toml", "brand": Path(a.brand).name,
+                                "bytes": len(toml_text.encode("utf-8"))})
+        else:
+            sys.stdout.write(toml_text)
         return 0
     state_path = Path(a.state) if a.state else STATE
     if _invalid_state_path(state_path):
@@ -687,21 +796,33 @@ def main():
                 rc = 1
         elif a.cmd == "compile-tokens":
             inputs = (a.tokens,)
-            css_text = vintelligence_contract.compile_tokens_css(a.tokens, tailwind=a.tailwind)
-            out_path = Path(a.o)
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            tmp_path = out_path.parent / f".{out_path.name}.{os.getpid()}.tmp"
-            try:
-                tmp_path.write_text(css_text, encoding="utf-8")
-                os.replace(tmp_path, out_path)
-            except OSError:
-                try:
-                    tmp_path.unlink()
-                except OSError:
-                    pass
-                raise
+            mode_target = a.target or ("tailwind" if a.tailwind else "css")
+            css_text = vintelligence_contract.compile_tokens_css(a.tokens, target=mode_target)
+            out_path = _atomic_write_text(a.o, css_text)
             paths = [out_path]
-            extra["summary"] = f"compiled {Path(a.tokens).name} -> {out_path.name} ({len(css_text.encode('utf-8'))} bytes)"
+            extra["summary"] = f"compiled {Path(a.tokens).name} ({mode_target}) -> {out_path.name} ({len(css_text.encode('utf-8'))} bytes)"
+        elif a.cmd == "tokens-to-figma":
+            inputs = (a.tokens,)
+            out_obj = vintelligence_contract.export_figma_variables(a.tokens)
+            out_path = Path(a.o)
+            save(out_path, out_obj)
+            paths = [out_path]
+            extra["summary"] = f"exported {len(out_obj['collections'])} Figma collections -> {out_path.name}"
+        elif a.cmd == "tokens-from-figma":
+            inputs = (a.figma,)
+            out_obj = vintelligence_contract.import_figma_variables(a.figma)
+            out_path = Path(a.o)
+            save(out_path, out_obj)
+            paths = [out_path]
+            extra["summary"] = f"imported Figma variables -> {out_path.name}"
+        elif a.cmd == "reuse-toml":
+            inputs = [p for p in (a.brand, a.assets) if p]
+            brand = load_brand(a.brand)
+            inv = load(a.assets) if a.assets else None
+            toml_text = dam.generate_reuse_toml(brand, assets_inventory=inv, copyright_holder=a.holder)
+            out_path = _atomic_write_text(a.o, toml_text)
+            paths = [out_path]
+            extra["summary"] = f"generated REUSE 3.3 {out_path.name} ({len(toml_text.encode('utf-8'))} bytes)"
         result = state_update("error" if rc else "ok", stage, brand, paths, inputs, artifact_root,
                               state_path=state_path, extra=extra)
     except (OSError, ValueError, TypeError, RecursionError) as exc:

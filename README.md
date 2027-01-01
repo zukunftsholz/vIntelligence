@@ -15,7 +15,7 @@
 
 - **开源项目 / 开源社团 / 非营利组织 / 一人组织**：不订阅重型品牌门户，用 Markdown、JSON 和离线单文件 HTML 管住标志、配色、字体、印刷与 Web 规范。
 - **跨工具协作**：以 `tokens.dtcg.json` 为唯一数值正本，与 `tokens.css`、`DESIGN.md` 和可选 `components.manifest.json` 保持命名同构，支持 **Figma / Stitch MCP** 差量回流校验（`diff-tokens`）。
-- **AI Agent 原生**：提供可移植 `SKILL.md` 与 10 个本地 stdio MCP 工具（可选），不绑定模型或云端服务。海量摄影图库外接对象存储/DAM，非技术自助套版交给 Figma/Canva。
+- **AI Agent 原生**：提供可移植 `SKILL.md` 与 11 个本地 stdio MCP 工具（可选），不绑定模型或云端服务。海量摄影图库外接对象存储/DAM，非技术自助套版交给 Figma/Canva。
 
 ## 现在就用
 
@@ -30,7 +30,7 @@
 - **Tier 1 静态基石**：16:9 演示样张 `deck-specimen.html` 与模拟出版 `publication-specimen.html`（CSS `@page` A4 / 3 mm 出血 / K100 纯黑）。
 - **Tier 2 离线 Web 手册与三端契约**：`brand-book.html`（浅/深/`forced-colors`）、`DESIGN.md`、`tokens.dtcg.json`、`tokens.css`、`docs-theme-starter.css` 与可选 `components.manifest.json`；Web 层按需协同 **Chrome Modern Web Guidance (MWG)** 与 `taste-skill`。
 - **Tier 3 动效（按需）**：显式启用 `--with-motion` 时增加 `motion-specimen.html` 与 `motion.tokens.css`（配对 `prefers-reduced-motion: reduce`）。
-- **零依赖可选工具（Python 3.8+）**：`tools/validate.py`（WCAG 2.2 对比度、OKLCH/色觉障碍非阻断提示、四元许可、分阶段门禁、T0–T3 字体防洗白）、`tools/vintelligence.py`（`strip`、`reanchor`、`contract`、`diff-tokens`、`compile-tokens`、`fonts`、`compare-fonts`、`assets scan`、`snapshot`、`compare`、`build`、`mcp`），详见 [tools/README.md](tools/README.md)。
+- **零依赖可选工具（Python 3.8+）**：`tools/validate.py`（WCAG 2.2 对比度、OKLCH/色觉障碍非阻断提示、四元许可、分阶段门禁、T0–T3 字体防洗白）、`tools/vintelligence.py`（`strip`、`reanchor`、`contract`、`diff-tokens`、`compile-tokens`、`tokens-to-figma`、`tokens-from-figma`、`reuse-toml`、`specs`、`fonts`、`compare-fonts`、`assets scan`、`snapshot`、`compare`、`build`、`mcp`），详见 [tools/README.md](tools/README.md)。
 
 候选方案同样交付完整作品，不自动投用；权利与许可规章在 `pilot`/`active` 投用前作为发布闸门冻结。每次纠错都用同一个失败场景重试，项目内维护简短 `HANDOFF.md`；[用不同委托检验这套方法](docs/07-rehearsal.md)。
 
@@ -62,6 +62,7 @@ python -B -X utf8 -m unittest discover -s tests -v
 | 核算、契约校验、查档或维护台账 | [可选本地工具](tools/README.md)（Windows 运行 hook 需在 `PATH` 中提供 Git Bash） |
 | 品牌盲区目录与分规模筛选 | [catalog/blindspots.json](catalog/blindspots.json)（共 78 问；`solo` 仅查 12 个核心项） |
 | 真开源字体目录与防洗白警示表 | [catalog/open-fonts.json](catalog/open-fonts.json)（一手核验真开源字族 + 伪开源/非 DFSG 警示与核验协议） |
+| 跨媒介物理规格与文档站变量表 | [catalog/media-specs.json](catalog/media-specs.json)（ISO 纸幅/装订侵占/ISSN/PWA `maskable`/开源文档站钩子） |
 | 仓库开发约定、红线与四序位总览 | [AGENTS.md](AGENTS.md) |
 
 参考中的色值、字体、页数、构图和示例政策都不是项目默认值。工具只能回答「比值是多少」，不能回答「这一页是否还像这个项目」。代码与模板采用 [MIT](LICENSE) 许可，文档与研究采用 [CC BY 4.0](LICENSE-DOCS) 许可。

@@ -304,3 +304,92 @@ class ContractIntegrityTest(unittest.TestCase):
                 self.assertTrue(res["ok"], res)
                 self.assertEqual(res["errors"], [])
                 self.assertEqual(res["warnings"], [])
+
+    def test_compile_tokens_docusaurus_and_vitepress_targets(self):
+        from tools import vintelligence_contract
+
+        repo_root = STARTER.parent
+        for target, marker in (("docusaurus", "--ifm-color-primary: var(--semantic-brand-accent);"),
+                               ("vitepress", "--vp-c-brand-1: var(--semantic-brand-accent);")):
+            with self.subTest(target=target):
+                ed = shutil.copytree(repo_root / "templates", self.edition.parent / f"ed_{target}")
+                compiled = vintelligence_contract.compile_tokens_css(ed / "tokens.dtcg.json", target=target)
+                self.assertIn(marker, compiled)
+                (ed / "tokens.css").write_text(compiled, encoding="utf-8")
+                res = validate.validate_contract(ed, strict=True)
+                self.assertTrue(res["ok"], res)
+
+    def test_figma_variables_roundtrip_and_rest_api_import(self):
+        from tools import vintelligence_contract
+
+        exported = vintelligence_contract.export_figma_variables(BASE)
+        self.assertEqual(exported["$spec"], "vintelligence-figma-variables/1.0")
+        figma_file = self.edition.parent / "figma-vars.json"
+        figma_file.write_text(json.dumps(exported, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        imported = vintelligence_contract.import_figma_variables(figma_file)
+        imp_file = self.edition.parent / "imported.dtcg.json"
+        imp_file.write_text(json.dumps(imported, ensure_ascii=False, indent=2), encoding="utf-8")
+        diff_ok = validate.diff_tokens(BASE, imp_file)
+        self.assertTrue(diff_ok["ok"], diff_ok)
+        self.assertEqual(diff_ok["errors"], [])
+
+        # Simulate designer detaching semantic/brand/accent to a bare RGBA color in Figma
+        for coll in exported["collections"]:
+            for var in coll["variables"]:
+                if var["name"] == "semantic/brand/accent":
+                    var["valuesByMode"]["light"] = {"r": 0.486, "g": 0.227, "b": 0.929, "a": 1.0}
+        figma_file.write_text(json.dumps(exported, ensure_ascii=False), encoding="utf-8")
+        bad_dtcg = vintelligence_contract.import_figma_variables(figma_file)
+        imp_file.write_text(json.dumps(bad_dtcg, ensure_ascii=False), encoding="utf-8")
+        diff_bad = validate.diff_tokens(BASE, imp_file)
+        self.assertFalse(diff_bad["ok"])
+        self.assertTrue(any("裸色值" in e for e in diff_bad["errors"]), diff_bad["errors"])
+
+        # Official Figma Variables REST API flat meta.variableCollections / meta.variables format
+        rest_payload = {
+            "meta": {
+                "variableCollections": {
+                    "c1": {"name": "Primitive", "defaultModeId": "m1", "modes": [{"modeId": "m1", "name": "Default"}]},
+                    "c2": {"name": "Semantic", "defaultModeId": "mL", "modes": [{"modeId": "mL", "name": "Light"}, {"modeId": "mD", "name": "Dark"}]},
+                },
+                "variables": {
+                    "v_w": {"variableCollectionId": "c1", "name": "primitive/color/white", "resolvedType": "COLOR", "valuesByMode": {"m1": {"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0}}},
+                    "v_k": {"variableCollectionId": "c1", "name": "primitive/color/ink", "resolvedType": "COLOR", "valuesByMode": {"m1": {"r": 0.067, "g": 0.075, "b": 0.082, "a": 1.0}}},
+                    "v_bg": {"variableCollectionId": "c2", "name": "semantic/surface/canvas", "resolvedType": "COLOR", "valuesByMode": {"mL": {"type": "VARIABLE_ALIAS", "id": "v_w"}, "mD": {"type": "VARIABLE_ALIAS", "id": "v_k"}}},
+                    "v_fg": {"variableCollectionId": "c2", "name": "semantic/ink/primary", "resolvedType": "COLOR", "valuesByMode": {"mL": {"type": "VARIABLE_ALIAS", "id": "v_k"}, "mD": {"type": "VARIABLE_ALIAS", "id": "v_w"}}},
+                },
+            }
+        }
+        rest_file = self.edition.parent / "figma-rest.json"
+        rest_file.write_text(json.dumps(rest_payload), encoding="utf-8")
+        rest_dtcg = vintelligence_contract.import_figma_variables(rest_file)
+        self.assertEqual(rest_dtcg["primitive"]["color"]["white"]["$value"], "#FFFFFF")
+        self.assertEqual(rest_dtcg["semantic"]["ink"]["primary"]["$value"]["light"], "{primitive.color.ink}")
+        self.assertEqual(rest_dtcg["semantic"]["ink"]["primary"]["$value"]["dark"], "{primitive.color.white}")
+
+    def test_tier1_publication_and_tier2_brand_book_static_prechecks(self):
+        # publication-specimen.html without @page warns
+        pub = self.edition / "publication-specimen.html"
+        pub.write_text("<!doctype html><style>body { font-size: 10pt; }</style><p>Print</p>", encoding="utf-8")
+        res_no_page = validate.validate_contract(self.edition)
+        self.assertTrue(any("@page" in w for w in res_no_page["warnings"]), res_no_page["warnings"])
+
+        # Tiny print font warns even with @page
+        pub.write_text("<!doctype html><style>@page { size: A4; margin: 12mm; } small { font-size: 4pt; }</style><p>Print</p>", encoding="utf-8")
+        res_tiny = validate.validate_contract(self.edition)
+        self.assertTrue(any("极小印刷字号" in w for w in res_tiny["warnings"]), res_tiny["warnings"])
+
+        # Valid publication-specimen + brand-book with forced-colors and dark support passes strict
+        pub.write_text("<!doctype html><style>@page { size: A4; margin: 12mm; } body { font-size: 10pt; }</style><p>Print</p>", encoding="utf-8")
+        bb = self.edition / "brand-book.html"
+        bb.write_text("<!doctype html><style>body { color: #111; }</style><p>Book</p>", encoding="utf-8")
+        res_no_fc = validate.validate_contract(self.edition)
+        self.assertTrue(any("forced-colors" in w for w in res_no_fc["warnings"]), res_no_fc["warnings"])
+
+        bb.write_text(
+            "<!doctype html><style>@media (forced-colors: active) { a { outline: 1px solid CanvasText; } }</style><p>Book</p>",
+            encoding="utf-8",
+        )
+        res_ok = validate.validate_contract(self.edition, strict=True)
+        self.assertTrue(res_ok["ok"], res_ok)

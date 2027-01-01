@@ -48,12 +48,12 @@ description: 从原件、旧稿或一句委托直接制作、修订和验收品�
 
 文件名是交接接口。先让两种静态作品成立，再写供人、Agent 与设计工具共读的契约。所有 HTML 单文件离线可用，无外部 CDN 依赖；未经明确许可，保留原件、既有候选与现用契约原样。
 
-1. `deck-specimen.html`（16:9 静态页，按实际观看距离检查）与 `publication-specimen.html`（模拟出版，CSS `@page` A4、3 mm 出血、裁切角标，正文目标 K100，按用途核算 ISSN 与条码留区）。两者均脱离悬停、背光与动效，并注明浏览器预览不代表分色或印刷终检。
+1. `deck-specimen.html`（16:9 静态页，按实际观看距离检查）与 `publication-specimen.html`（模拟出版，CSS `@page` A4、3 mm 出血、裁切角标，正文目标 K100，按用途核算 ISSN 与条码留区；物理纸幅与装订侵占可用 `vintelligence.py specs` 查表）。两者均脱离悬停、背光与动效，并注明浏览器预览不代表分色或印刷终检。
 2. `brand-book.html`（读者能据此完成未示范任务；验证浅色、深色、`forced-colors`、窄屏和键盘操作）及三重友好交换面：
    - `tokens.dtcg.json`（唯一数值正本：W3C DTCG 语法、原始/语义 `{alias}` 分层、Light/Dark 模式键与 Figma 变量元数据）；
    - `DESIGN.md`（面向 Stitch 类 Agent 的语义契约：YAML frontmatter 指针、Web 交互栈、反 Slop 拒绝清单与例外，控制在 500 行内；不内嵌 Stitch 令牌 schema，数值正本以 `tokens.dtcg.json` 为准，需原生 Stitch 格式时由令牌导出）；
    - `tokens.css`、`docs-theme-starter.css`，以及按需提供的 `components.manifest.json`（描述 Auto Layout 盒模型、Variant 轴与语义令牌绑定，便于 Figma MCP 写回原生可编辑组件）。
-   - 双向互转保护：DTCG 路径 `a.b.c` ↔ CSS `--a-b-c` ↔ Figma Variable `a/b/c` 命名同构；人类在 Figma 或 Stitch 修订后，仅差量回流可互转层并重跑对比度与 `vintelligence.py diff-tokens` / `contract` 校验，平台专有规则与权利规章保持只读。
+   - 双向互转保护：DTCG 路径 `a.b.c` ↔ CSS `--a-b-c` ↔ Figma Variable `a/b/c` 命名同构；可用 `compile-tokens` 编译 `tokens.css`/文档站变量，用 `tokens-to-figma` / `tokens-from-figma` 衔接真实 Figma Variables JSON；人类在 Figma 或 Stitch 修订后，仅差量回流可互转层并重跑对比度与 `vintelligence.py diff-tokens` / `contract` 校验，平台专有规则与权利规章保持只读。发布四元许可时可用 `reuse-toml` 导出 REUSE 3.3 清单。
 3. 仅明确要求动效（`--with-motion`）时才增加 `motion-specimen.html` 与 `motion.tokens.css`，并验证 `prefers-reduced-motion: reduce` 直接显示静态终帧。
 
 默认 `solo / candidate`。阶段为 `seed → candidate → pilot → active → archived`。候选同样完整制作，并在各页角落标 `CANDIDATE PROPOSAL · 待选拔候选方案（未正式投用）`。规则/不变量上限：solo 15/4，club 25/6，community 与 org 40/8；预算约束决策数，不限制示例、变体与证据。签字规则：solo 一人签字且不设审批矩阵；club 单人或小组；community 由 Steward 评审或双签；org 仅 `active` 强制设计者与品牌方双签。

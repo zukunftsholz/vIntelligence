@@ -271,3 +271,36 @@ class CliIntegrityTest(unittest.TestCase):
         self.assertTrue(dest.is_file())
         self.assertIn("@theme {", dest.read_text(encoding="utf-8"))
         self.assertTrue(self.state.is_file())
+
+    def test_figma_bridge_reuse_toml_and_specs_cli_commands(self):
+        # Read-only specs CLI stays bounded (< 2 KB) and never creates --state
+        specs_out = self.cli("specs", "--category", "print", "--format=json")
+        self.assertLess(len(specs_out.encode("utf-8")), 2048)
+        self.assertGreaterEqual(json.loads(specs_out)["total"], 4)
+        self.assertFalse(self.state.exists())
+
+        # Compile-tokens supports docusaurus / vitepress targets
+        vp_css = self.cli("compile-tokens", ROOT / "templates/tokens.dtcg.json", "--target", "vitepress")
+        self.assertIn("--vp-c-brand-1: var(--semantic-brand-accent);", vp_css)
+        self.assertFalse(self.state.exists())
+
+        # Figma export -> import -> diff-tokens round-trip via CLI
+        figma_out = self.work / "figma.json"
+        imported_out = self.work / "imported.dtcg.json"
+        self.cli("tokens-to-figma", ROOT / "templates/tokens.dtcg.json", "-o", figma_out)
+        self.cli("tokens-from-figma", figma_out, "-o", imported_out)
+        diff_res = json.loads(self.cli("diff-tokens", ROOT / "templates/tokens.dtcg.json", imported_out, "--format=json"))
+        self.assertEqual(diff_res["status"], "ok")
+
+        # REUSE.toml stdout stays read-only when -o is omitted
+        reuse_brand = self.work / "brand_reuse.json"
+        reuse_brand.write_text(json.dumps({
+            "$spec": "vintelligence/3.0",
+            "meta": {"name": "Civic Kit"},
+            "governance": {"assets_license": {"marks": "restricted", "content": "CC-BY-4.0", "fonts": "OFL-1.1", "code_tokens": "MIT"}},
+        }), encoding="utf-8")
+        toml_stdout = self.cli("reuse-toml", reuse_brand)
+        self.assertIn("LicenseRef-Brand-Trademark", toml_stdout)
+        reuse_file = self.work / "REUSE.toml"
+        self.cli("reuse-toml", reuse_brand, "-o", reuse_file)
+        self.assertTrue(reuse_file.is_file())

@@ -93,3 +93,65 @@ class RehearsalE2ETest(unittest.TestCase):
         res_safe = validate.diff_tokens(base_path, safe_path)
         self.assertEqual(res_safe["errors"], [])
         self.assertTrue(any("brand-600" in str(ch) for ch in res_safe["changed"]))
+
+    def test_rehearsal_2_complex_master_migration_svg_and_font_exceptions(self):
+        import dam  # noqa: E402
+
+        # Two lookalike SVG masters: full color vs monochrome; bad mono lacks currentColor & embeds raster
+        assets = self.work / "migration_assets"
+        assets.mkdir()
+        (assets / "mark-full.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40"><rect width="120" height="40" fill="#1D4ED8"/></svg>',
+            encoding="utf-8",
+        )
+        (assets / "mark-mono.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><image href="data:image/png;base64,AA==" width="40" height="40"/></svg>',
+            encoding="utf-8",
+        )
+        brand = json.loads((ROOT / "templates/brand.json").read_text(encoding="utf-8"))
+        brand["governance"] = {"assets_license": {"marks": "restricted", "content": "CC-BY-4.0", "fonts": "OFL-1.1", "code_tokens": "MIT"}}
+        inv_bad = dam.scan_assets(assets, brand)
+        self.assertTrue(any("raster <image>" in w for w in inv_bad["warnings"]))
+        self.assertTrue(any("currentColor" in w for w in inv_bad["warnings"]))
+
+        # Replacing mark-mono.svg with a clean currentColor vector clears all SVG warnings
+        (assets / "mark-mono.svg").write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path fill="currentColor" d="M4 4h32v32H4z"/></svg>',
+            encoding="utf-8",
+        )
+        inv_ok = dam.scan_assets(assets, brand)
+        self.assertEqual(inv_ok["warnings"], [])
+
+    def test_rehearsal_3_zero_logo_print_notice_without_invented_culture(self):
+        import shutil
+
+        # Zero-logo single-sheet A4 notice: passes contract with @page & physical units, without culture fields
+        ed = shutil.copytree(ROOT / "examples/minimal", self.work / "notice_ed")
+        (ed / "publication-specimen.html").write_text(
+            "<!doctype html><html lang='zh-CN'><style>"
+            "@page { size: A4; margin: 12mm; } body { font-size: 10pt; color: #000; }"
+            "</style><body><h1>停水通知</h1><p>明早九点前储水，地点：北楼一楼。</p></body></html>",
+            encoding="utf-8",
+        )
+        res = validate.validate_contract(ed, strict=True)
+        self.assertTrue(res["ok"], res)
+        self.assertEqual(res["warnings"], [])
+
+    def test_rehearsal_4_binding_change_revision_and_handoff_isolation(self):
+        import build_kit  # noqa: E402
+
+        specs = json.loads((ROOT / "catalog/media-specs.json").read_text(encoding="utf-8"))
+        by_id = {b["id"]: b for b in specs["bindings"]}
+        self.assertGreater(by_id["wire-o"]["inner_gutter_extra_mm"], by_id["saddle-stitch"]["inner_gutter_extra_mm"])
+
+        # Private HANDOFF.md stays in project workspace and is refused if left inside a public build edition
+        ed = self.work / "rev_edition"
+        ed.mkdir()
+        for name in build_kit.CORE:
+            (ed / name).write_text("reviewed", encoding="utf-8")
+        (ed / "HANDOFF.md").write_text("# Handoff: added 14mm wire-o gutter; revert when unbound", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            build_kit.package(ed, self.work / "public_out")
+        (ed / "HANDOFF.md").unlink()
+        _, shipped = build_kit.package(ed, self.work / "public_out")
+        self.assertEqual(len(shipped), len(build_kit.CORE))

@@ -1,0 +1,239 @@
+{
+  "$spec": "vintelligence-media-specs/1.0",
+  "verified_at": "2027-01-01",
+  "note": "跨媒介物理尺寸、装订侵占、出版法定留区与主流开源文档站主题变量速查库（只读参考，避免智能体凭记忆误估毫米数或幻觉 CSS 变量名）。",
+  "print": [
+    {
+      "id": "iso-a4",
+      "name": "ISO 216 A4",
+      "width_mm": 210,
+      "height_mm": 297,
+      "bleed_mm": 3,
+      "safe_margin_mm": 12,
+      "notes": "国际通用出版/年报/通知单基准；@page 建议声明 size: A4; 满版底色外扩 3mm 出血，正文远离裁切线 >= 12mm。"
+    },
+    {
+      "id": "iso-a5",
+      "name": "ISO 216 A5",
+      "width_mm": 148,
+      "height_mm": 210,
+      "bleed_mm": 3,
+      "safe_margin_mm": 10,
+      "notes": "便携折页/社区小册子/活动手册；单页行宽天然适合 26–32 个汉字或 55–68 英文字符。"
+    },
+    {
+      "id": "iso-a3",
+      "name": "ISO 216 A3",
+      "width_mm": 297,
+      "height_mm": 420,
+      "bleed_mm": 3,
+      "safe_margin_mm": 15,
+      "notes": "社区张贴海报/双页展开打样基准；远距标题须在 2 米外一眼可辨。"
+    },
+    {
+      "id": "iso-b5",
+      "name": "ISO 216 B5 / 国际 16 开",
+      "width_mm": 176,
+      "height_mm": 250,
+      "bleed_mm": 3,
+      "safe_margin_mm": 12,
+      "notes": "中文技术书籍与期刊高频开本（国内正度 16 开常见 185x260mm，交付前核对印厂裁切净尺寸）。"
+    },
+    {
+      "id": "us-letter",
+      "name": "ANSI / US Letter",
+      "width_mm": 215.9,
+      "height_mm": 279.4,
+      "bleed_mm": 3.175,
+      "safe_margin_mm": 12.7,
+      "notes": "北美办公打印标准（8.5x11in，0.125in 出血）；兼顾 A4 与 Letter 时安全区须取交集（210x279.4mm）。"
+    },
+    {
+      "id": "zh-32k",
+      "name": "中文大 32 开（平装口袋书）",
+      "width_mm": 140,
+      "height_mm": 203,
+      "bleed_mm": 3,
+      "safe_margin_mm": 10,
+      "notes": "独立刊物/文集常见净尺寸，需结合装订方式为内订口额外预留 4–8mm。"
+    }
+  ],
+  "bindings": [
+    {
+      "id": "saddle-stitch",
+      "name": "骑马钉（Saddle-Stitch）",
+      "page_multiple": 4,
+      "recommended_max_pages": 64,
+      "inner_gutter_extra_mm": 3,
+      "creep_note": "页数须为 4 的倍数；超 32 页或用厚纸时外页/内页出现爬移（creep），贴边页码须距外口 >= 8mm。"
+    },
+    {
+      "id": "perfect-bound",
+      "name": "无线胶装（Perfect Binding）",
+      "page_multiple": 2,
+      "recommended_min_pages": 48,
+      "inner_gutter_extra_mm": 8,
+      "hinge_score_mm": 6,
+      "creep_note": "订口吞纸明显，内页订口须比外口宽 6–10mm；封面书脊两侧各有 ~6mm 胶装压痕槽，避免文字落入压痕。"
+    },
+    {
+      "id": "wire-o",
+      "name": "铁圈/线圈装（Wire-O / Spiral）",
+      "page_multiple": 2,
+      "inner_gutter_extra_mm": 14,
+      "creep_note": "打孔区通常占用订口 10–14mm（含孔径与边距），严禁重要文字、页码或主标进入打孔带；展开可完全平摊。"
+    },
+    {
+      "id": "trifold-a4",
+      "name": "A4 风琴/包心三折页",
+      "panels": 3,
+      "panel_widths_mm": [100, 100, 97],
+      "fold_safe_margin_mm": 5,
+      "creep_note": "包心折内折面须缩窄 2–3mm（典型 100/100/97mm）防止折合顶鼓；每条折线两侧各留 >= 5mm 安全区，文字不跨折线。"
+    }
+  ],
+  "publishing": [
+    {
+      "id": "issn-zone",
+      "standard": "ISO 3297",
+      "location": "封面右上角（优先）",
+      "min_clear_mm": 5,
+      "notes": "连续出版物 ISSN 优先置封面右上角；贴边脆弱图形构图会被 ISSN 与裁切公差破坏。"
+    },
+    {
+      "id": "isbn-barcode",
+      "standard": "ISO 2108 / EAN-13",
+      "box_mm": "37.29x25.93 (100% 缩放，下限 80%)",
+      "quiet_zone_mm": 3.63,
+      "notes": "封底左下或右下纯白无底纹区域，条码用 K100 单色黑（严禁四色黑叠印），左右留白静音区不可裁切。"
+    },
+    {
+      "id": "print-legibility-floor",
+      "standard": "GWG / PDF/X-4 (ISO 15930-7)",
+      "min_body_pt_latin": 8.5,
+      "min_body_pt_cjk": 9.0,
+      "min_caption_pt": 6.5,
+      "min_hairline_pt": 0.25,
+      "text_black": "C0 M0 Y0 K100（正文严禁四色富黑）",
+      "max_tac_coated_pct": 300,
+      "max_tac_uncoated_pct": 240,
+      "notes": "所有字体须合法嵌入（禁止 embeddable=false 商业字）；彩色 CMYK 须绑 ICC OutputIntent（FOGRA51/52 或 CGATS21_CRPC6）。"
+    },
+    {
+      "id": "digital-pub-a11y",
+      "standard": "EPUB 3.3 + EPUB A11y 1.1 / PDF/UA-2 (ISO 14289-2)",
+      "contrast_normal_min": 4.5,
+      "contrast_large_min": 3.0,
+      "notes": "阅读顺序由语义 DOM/Tag Tree 决定，非视觉坐标；插图配 alt 文本；禁止仅靠颜色传达状态。"
+    }
+  ],
+  "digital": [
+    {
+      "id": "deck-16x9",
+      "name": "静态演示文稿 16:9",
+      "viewport_px": "1280x720 / 1920x1080",
+      "min_body_px": 20,
+      "safe_margin_pct": 6,
+      "notes": "Tier 1 静态基石：脱离悬停、动效与背光成立；投影远距观感正文不小于 20px（1080p 下 >= 28px）。"
+    },
+    {
+      "id": "pwa-maskable-icon",
+      "name": "PWA Maskable 图标安全区",
+      "standard": "W3C Web App Manifest",
+      "canvas_px": "512x512",
+      "safe_circle_diameter_pct": 80,
+      "notes": "核心图形必须完整落在中心直径 80%（半径 40%）安全圆内，外圈 10% 允许被圆形/圆角矩形/水滴裁切。"
+    },
+    {
+      "id": "open-graph-card",
+      "name": "社交分享头图 (OGP / X Card)",
+      "viewport_px": "1200x630",
+      "aspect_ratio": "1.91:1",
+      "safe_inset_px": 60,
+      "notes": "主标与短标题保持在中心安全区，防止平台方图裁切或底部标题条遮挡。"
+    },
+    {
+      "id": "favicon-bundle",
+      "name": "浏览器与移动端图标组",
+      "sizes_px": [16, 32, 180, 192, 512],
+      "svg_support": "favicon.svg 优先使用 @media (prefers-color-scheme: dark) 适配明暗标签页",
+      "notes": "16px/32px 须用极简图形标，绝不硬塞完整字标。"
+    },
+    {
+      "id": "github-dark-light-picture",
+      "name": "GitHub README 明暗双图语法",
+      "snippet": "<picture><source media=\"(prefers-color-scheme: dark)\" srcset=\"mark-dark.svg\"><img alt=\"Brand\" src=\"mark-light.svg\"></picture>",
+      "notes": "避免纯黑标志在 GitHub 暗色主题隐身。"
+    }
+  ],
+  "docs": [
+    {
+      "id": "docusaurus",
+      "name": "Docusaurus (Infima CSS)",
+      "theme_file": "src/css/custom.css",
+      "dark_selector": "[data-theme='dark']",
+      "variables": [
+        "--ifm-color-primary",
+        "--ifm-color-primary-dark",
+        "--ifm-color-primary-light",
+        "--ifm-background-color",
+        "--ifm-font-color-base",
+        "--ifm-color-content-secondary",
+        "--ifm-font-family-base",
+        "--ifm-font-family-monospace"
+      ],
+      "notes": "优先通过 var(--semantic-*) 映射，禁止在主题覆写里硬编码未声明裸 hex。"
+    },
+    {
+      "id": "vitepress",
+      "name": "VitePress",
+      "theme_file": ".vitepress/theme/custom.css",
+      "dark_selector": ".dark",
+      "variables": [
+        "--vp-c-brand-1",
+        "--vp-c-brand-2",
+        "--vp-c-brand-3",
+        "--vp-c-bg",
+        "--vp-c-bg-soft",
+        "--vp-c-text-1",
+        "--vp-c-text-2",
+        "--vp-c-divider",
+        "--vp-font-family-base",
+        "--vp-font-family-mono"
+      ],
+      "notes": "暗色模式挂在 html.dark，可用 compile-tokens --target vitepress 生成基础桥接。"
+    },
+    {
+      "id": "mkdocs-material",
+      "name": "MkDocs Material",
+      "theme_file": "docs/stylesheets/extra.css",
+      "dark_selector": "[data-md-color-scheme='slate']",
+      "variables": [
+        "--md-primary-fg-color",
+        "--md-accent-fg-color",
+        "--md-default-bg-color",
+        "--md-default-fg-color",
+        "--md-default-fg-color--light",
+        "--md-text-font",
+        "--md-code-font"
+      ],
+      "notes": "浅色用 [data-md-color-scheme='default']，深色用 [data-md-color-scheme='slate']。"
+    },
+    {
+      "id": "sphinx-furo",
+      "name": "Sphinx (Furo)",
+      "theme_file": "_static/custom.css",
+      "dark_selector": "body[data-theme='dark']",
+      "variables": [
+        "--color-brand-primary",
+        "--color-brand-content",
+        "--color-background-primary",
+        "--color-foreground-primary",
+        "--color-foreground-secondary",
+        "--font-stack",
+        "--font-stack--monospace"
+      ],
+      "notes": "兼容 Furo 自动明暗切换（body[data-theme='auto'] + prefers-color-scheme: dark）。"
+    }
+  ]
+}

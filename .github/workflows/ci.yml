@@ -35,10 +35,12 @@ jobs:
         run: python -B -X utf8 tools/vintelligence.py contract templates --strict
       - name: Validate minimal example contract
         run: python -B -X utf8 tools/vintelligence.py contract examples/minimal --strict
-      - name: Smoke-check font catalog and token compiler
+      - name: Smoke-check font catalog, media specs, and token compiler
         run: |
+          python -B -X utf8 tools/audit_open_fonts.py --offline
           python -B -X utf8 tools/vintelligence.py fonts --check "LXGW WenKai" --format json
-          python -B -X utf8 tools/vintelligence.py compile-tokens templates/tokens.dtcg.json --format json
+          python -B -X utf8 tools/vintelligence.py specs --category print --format json
+          python -B -X utf8 tools/vintelligence.py compile-tokens templates/tokens.dtcg.json --target docusaurus --format json
       - name: Verify JSON files have no UTF-8 BOM
         run: |
           python -B -c "import subprocess; files=subprocess.check_output(['git','ls-files','*.json'], text=True).splitlines(); bad=[p for p in files if open(p,'rb').read(3).startswith(b'\xef\xbb\xbf')]; assert not bad, f'BOM found: {bad}'"

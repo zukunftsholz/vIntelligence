@@ -126,7 +126,7 @@ class ToolsAndRoundtripTest(unittest.TestCase):
         self.assertTrue((export_dir / "residue-report.md").is_file())
 
     def test_mcp_8_tools_and_contract_check(self):
-        self.assertEqual(vintelligence_mcp.self_test(), "PASS: initialize, 10 tools, vintelligence_inspect")
+        self.assertEqual(vintelligence_mcp.self_test(), "PASS: initialize, 11 tools, vintelligence_inspect")
         res = vintelligence_mcp.call("vintelligence_check_contract", {"edition": str(ROOT / "templates"), "strict": True})
         self.assertFalse(res["isError"], res)
         parsed = json.loads(res["content"][0]["text"])
@@ -756,3 +756,190 @@ class ToolsAndRoundtripTest(unittest.TestCase):
             "params": {"name": "vintelligence_fonts", "arguments": {"limit": True}},
         })
         self.assertEqual(bad_int["error"]["code"], -32602)
+
+        r_specs = vintelligence_mcp.call("vintelligence_specs", {"category": "bindings"})
+        self.assertFalse(r_specs["isError"], r_specs)
+        self.assertGreaterEqual(json.loads(r_specs["content"][0]["text"])["total"], 4)
+
+    def test_dam_ttc_face_index_and_otf_cff_charstring_comparison(self):
+        def pack_name(fam):
+            raw = fam.encode("utf-16-be")
+            rec = struct.pack(">HHHHHH", 3, 1, 0x0409, 1, len(raw), 0)
+            return struct.pack(">HHH", 0, 1, 18) + rec + raw
+
+        def make_ttf_tables(fam, contour_pts, bbox_r, upem=1000):
+            # 25 CJK glyphs + .notdef
+            n_g = 26
+            glyf, loca_offs = bytearray(), [0, 0]
+            hmtx = bytearray(struct.pack(">Hh", upem, 0))
+            groups = []
+            for idx in range(1, n_g):
+                cp = 0x4E00 + idx
+                xmin, ymin, xmax, ymax = [int(v * upem) for v in bbox_r]
+                hmtx += struct.pack(">Hh", upem, xmin)
+                groups.append((cp, cp, idx))
+                rec = bytearray(struct.pack(">hhhhh", len(contour_pts), xmin, ymin, xmax, ymax))
+                end_i = -1
+                for c in contour_pts:
+                    end_i += c
+                    rec += struct.pack(">H", end_i)
+                rec += struct.pack(">H", 0)
+                while len(rec) % 4:
+                    rec += b"\x00"
+                glyf += rec
+                loca_offs.append(len(glyf))
+            head = bytearray(54)
+            struct.pack_into(">H", head, 18, upem)
+            struct.pack_into(">h", head, 50, 1)
+            hhea = bytearray(36)
+            struct.pack_into(">H", hhea, 34, n_g)
+            maxp = struct.pack(">IH", 0x00010000, n_g)
+            loca = b"".join(struct.pack(">I", o) for o in loca_offs)
+            csub = struct.pack(">HHIII", 12, 0, 16 + len(groups) * 12, 0, len(groups)) + b"".join(struct.pack(">III", a, b, g) for a, b, g in groups)
+            cmap = struct.pack(">HHHHI", 0, 1, 3, 10, 12) + csub
+            return [
+                (b"cmap", cmap), (b"glyf", bytes(glyf)), (b"head", bytes(head)),
+                (b"hhea", bytes(hhea)), (b"hmtx", bytes(hmtx)), (b"loca", loca),
+                (b"maxp", maxp), (b"name", pack_name(fam)),
+            ]
+
+        def build_sfnt(tables, sfnt_ver=b"\x00\x01\x00\x00"):
+            off = 12 + len(tables) * 16
+            d, b = bytearray(), bytearray()
+            for tag, blob in tables:
+                d += struct.pack(">4sIII", tag, 0, off, len(blob))
+                pad = (-len(blob)) % 4
+                b += blob + b"\x00" * pad
+                off += len(blob) + pad
+            return struct.pack(">4sHHHH", sfnt_ver, len(tables), 0, 0, 0) + bytes(d) + bytes(b)
+
+        def build_ttc(faces):
+            # faces: list of table lists
+            hdr_len = 12 + 4 * len(faces)
+            dir_offs = []
+            cur = hdr_len
+            for tbls in faces:
+                dir_offs.append(cur)
+                cur += 12 + len(tbls) * 16
+            body = bytearray()
+            dirs = bytearray()
+            for tbls in faces:
+                dirs += struct.pack(">4sHHHH", b"\x00\x01\x00\x00", len(tbls), 0, 0, 0)
+                for tag, blob in tbls:
+                    dirs += struct.pack(">4sIII", tag, 0, cur, len(blob))
+                    pad = (-len(blob)) % 4
+                    body += blob + b"\x00" * pad
+                    cur += len(blob) + pad
+            ttc_hdr = struct.pack(">4sHHI", b"ttcf", 1, 0, len(faces)) + b"".join(struct.pack(">I", o) for o in dir_offs)
+            return ttc_hdr + bytes(dirs) + bytes(body)
+
+        t0 = make_ttf_tables("FaceZero", (15, 9), (0.1, 0.0, 0.8, 0.7))
+        t1 = make_ttf_tables("FaceOne", (12, 18, 7), (0.05, -0.05, 0.92, 0.85))
+        ttc_path = self.work / "pair.ttc"
+        ref_path = self.work / "ref_one.ttf"
+        ttc_path.write_bytes(build_ttc([t0, t1]))
+        ref_path.write_bytes(build_sfnt(t1))
+
+        m0 = dam.font_info(ttc_path, face_index=0)
+        m1 = dam.font_info(ttc_path, face_index=1)
+        self.assertEqual((m0["family"], m0["face_count"], m0["face_index"]), ("FaceZero", 2, 0))
+        self.assertEqual((m1["family"], m1["face_count"], m1["face_index"]), ("FaceOne", 2, 1))
+        with self.assertRaises(ValueError):
+            dam.font_info(ttc_path, face_index=2)
+
+        cmp0 = dam.compare_fonts(ttc_path, ref_path, sample_size=20, suspect_face=0)
+        cmp1 = dam.compare_fonts(ttc_path, ref_path, sample_size=20, suspect_face=1)
+        self.assertEqual(cmp0["verdict"], "distinct_geometry")
+        self.assertEqual(cmp1["verdict"], "high_similarity_suspected_clone")
+        self.assertEqual(cmp1["suspect_face"], 1)
+        self.assertEqual(cmp1["suspect_face_count"], 2)
+
+        # Synthetic OTF (OTTO + CFF 1.0 CharStrings INDEX)
+        def pack_cff_index(items):
+            if not items:
+                return struct.pack(">H", 0)
+            offs, body = [1], bytearray()
+            for it in items:
+                body += it
+                offs.append(len(body) + 1)
+            return struct.pack(">HB", len(items), 2) + b"".join(struct.pack(">H", o) for o in offs) + bytes(body)
+
+        def build_otf(charstring_lens, upem=1000):
+            n_g = len(charstring_lens)
+            cff_hdr = bytes([1, 0, 4, 2])
+            name_idx = pack_cff_index([b"DemoOTF"])
+            # Top DICT with 4-byte int (29 + int32) + operator 17 (CharStrings)
+            placeholder_top = pack_cff_index([bytes([29]) + struct.pack(">i", 0) + bytes([17])])
+            cs_offset = len(cff_hdr) + len(name_idx) + len(placeholder_top)
+            top_idx = pack_cff_index([bytes([29]) + struct.pack(">i", cs_offset) + bytes([17])])
+            cs_idx = pack_cff_index([b"\x0e" * ln for ln in charstring_lens])
+            cff = cff_hdr + name_idx + top_idx + cs_idx
+
+            head = bytearray(54)
+            struct.pack_into(">H", head, 18, upem)
+            hhea = bytearray(36)
+            struct.pack_into(">H", hhea, 34, n_g)
+            maxp = struct.pack(">IH", 0x00005000, n_g)
+            hmtx = b"".join(struct.pack(">Hh", upem, int(0.05 * upem)) for _ in range(n_g))
+            groups = [(0x4E00 + i, 0x4E00 + i, i) for i in range(1, n_g)]
+            csub = struct.pack(">HHIII", 12, 0, 16 + len(groups) * 12, 0, len(groups)) + b"".join(struct.pack(">III", a, b, g) for a, b, g in groups)
+            cmap = struct.pack(">HHHHI", 0, 1, 3, 10, 12) + csub
+            return build_sfnt([(b"CFF ", cff), (b"cmap", cmap), (b"head", bytes(head)), (b"hhea", bytes(hhea)), (b"hmtx", hmtx), (b"maxp", maxp)], sfnt_ver=b"OTTO")
+
+        otf_a = self.work / "a.otf"
+        otf_clone = self.work / "clone.otf"
+        otf_diff = self.work / "diff.otf"
+        lens_a = [4] + [20 + (i * 7) % 45 for i in range(1, 31)]
+        lens_b = [4] + [80 + (i * 11) % 37 for i in range(1, 31)]
+        otf_a.write_bytes(build_otf(lens_a))
+        otf_clone.write_bytes(build_otf(lens_a))
+        otf_diff.write_bytes(build_otf(lens_b))
+
+        r_otf_clone = dam.compare_fonts(otf_clone, otf_a, sample_size=25)
+        r_otf_diff = dam.compare_fonts(otf_diff, otf_a, sample_size=25)
+        self.assertEqual(r_otf_clone["method"], "otf_cff_charstring_and_hmtx")
+        self.assertEqual(r_otf_clone["exact_topology_match_rate"], 1.0)
+        self.assertEqual(r_otf_clone["verdict"], "high_similarity_suspected_clone")
+        self.assertEqual(r_otf_diff["method"], "otf_cff_charstring_and_hmtx")
+        self.assertLess(r_otf_diff["exact_topology_match_rate"], 0.15)
+        self.assertEqual(r_otf_diff["verdict"], "distinct_geometry")
+
+    def test_dam_generate_reuse_toml_four_way_and_blocks_cc_on_marks(self):
+        brand = {
+            "meta": {"name": "Open Civic Kit"},
+            "governance": {
+                "assets_license": {
+                    "marks": "restricted",
+                    "content": "CC-BY-4.0",
+                    "fonts": "OFL-1.1-no-RFN",
+                    "code_tokens": "MIT",
+                }
+            },
+            "assets": {"typefaces": [{"name": "Inter", "license": "OFL-1.1-no-RFN"}]},
+        }
+        inv = {"items": [{"path": "logo-full.svg", "license_slot": "marks"}, {"path": "Inter.ttf", "license_slot": "fonts"}]}
+        toml_out = dam.generate_reuse_toml(brand, assets_inventory=inv)
+        self.assertIn("version = 1", toml_out)
+        self.assertIn('SPDX-License-Identifier = "LicenseRef-Brand-Trademark"', toml_out)
+        self.assertIn('SPDX-License-Identifier = "OFL-1.1"', toml_out)
+        self.assertIn('path = ["logo-full.svg"]', toml_out)
+        self.assertIn('path = ["Inter.ttf"]', toml_out)
+
+        bad_brand = {"governance": {"assets_license": {"marks": "CC-BY-4.0"}}}
+        with self.assertRaises(ValueError):
+            dam.generate_reuse_toml(bad_brand)
+
+    def test_audit_open_fonts_offline_and_media_specs_catalog_integrity(self):
+        from tools import audit_open_fonts
+
+        res = audit_open_fonts.audit_offline()
+        self.assertTrue(res["ok"], res)
+        self.assertEqual(res["errors"], [])
+        self.assertEqual(res["warnings"], [])
+
+        raw = (ROOT / "catalog/media-specs.json").read_bytes()
+        self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
+        specs = json.loads(raw.decode("utf-8"))
+        self.assertEqual(specs["$spec"], "vintelligence-media-specs/1.0")
+        for key in ("print", "bindings", "publishing", "digital", "docs"):
+            self.assertTrue(specs.get(key), key)

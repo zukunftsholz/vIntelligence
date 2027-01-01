@@ -41,9 +41,11 @@ register("scan_assets", "Inventory assets into a JSON file", ("assets_dir", "out
 register("build_kit", "Copy every file from a reviewed public static edition to a new directory",
          ("edition", "out"), bool_optional=("with_motion",))
 register("fonts", "Browse 258 verified T0 open-source fonts, anti-collapse pairings, or check a font name / local binary against T0-T3 trust tiers",
-         optional=("role", "script", "spdx", "mood", "check"), bool_optional=("variable", "pairings"), int_optional=("limit",))
+         optional=("role", "script", "spdx", "mood", "check"), bool_optional=("variable", "pairings"), int_optional=("limit", "face_index"))
 register("compare_fonts", "Stratified-sampling seek-only contour/metric comparison between two local font files to detect renamed clones",
-         ("suspect", "reference"), int_optional=("samples",))
+         ("suspect", "reference"), int_optional=("samples", "suspect_face", "reference_face"))
+register("specs", "Query verified cross-media physical specs (ISO print formats, binding gutters, ISSN/ISBN zones, PWA maskable, docs themes)",
+         optional=("category", "query"))
 
 
 def call(name, args, state_path=None):
@@ -99,11 +101,23 @@ def _run_cli(name, args, state_path):
             cmd.append("--pairings")
         if "limit" in args:
             cmd.extend(["--limit", str(args["limit"])])
+        if "face_index" in args:
+            cmd.extend(["--face-index", str(args["face_index"])])
     elif name == "vintelligence_compare_fonts":
         read_only_font_tool = True
         cmd = ["compare-fonts", args["suspect"], args["reference"]]
         if "samples" in args:
             cmd.extend(["--samples", str(args["samples"])])
+        if "suspect_face" in args:
+            cmd.extend(["--suspect-face", str(args["suspect_face"])])
+        if "reference_face" in args:
+            cmd.extend(["--reference-face", str(args["reference_face"])])
+    elif name == "vintelligence_specs":
+        read_only_font_tool = True
+        cmd = ["specs"]
+        for opt in ("category", "query"):
+            if opt in args and args[opt]:
+                cmd.extend(["--" + opt, args[opt]])
     else:
         cmd = ["build", args["edition"], "-o", args["out"]]
         if args.get("with_motion"):

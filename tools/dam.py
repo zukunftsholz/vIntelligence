@@ -383,10 +383,138 @@ def _detect_embedded_license(meta):
     return ""
 
 
-def font_info(path):
+def _read_ttc_face_offset(stream, face_index=0):
+    """Read (sfnt_offset, face_count) from a TTC stream positioned right after b'ttcf'."""
+    if not isinstance(face_index, int) or isinstance(face_index, bool) or face_index < 0:
+        raise ValueError(f"invalid TTC face_index: {face_index!r}")
+    hdr = stream.read(8)
+    if len(hdr) < 8:
+        raise ValueError("truncated TTC header")
+    num_fonts = struct.unpack(">I", hdr[4:8])[0]
+    if num_fonts < 1 or num_fonts > 256:
+        raise ValueError(f"invalid TTC font count: {num_fonts}")
+    if face_index >= num_fonts:
+        raise ValueError(f"TTC face_index {face_index} out of range (face_count={num_fonts})")
+    raw_offs = stream.read(num_fonts * 4)
+    if len(raw_offs) < num_fonts * 4:
+        raise ValueError("truncated TTC offset table")
+    offsets = struct.unpack(f">{num_fonts}I", raw_offs)
+    return offsets[face_index], num_fonts
+
+
+def _read_cff_index_header(stream, base_off, max_len, rel_pos):
+    """Read CFF 1.0 INDEX header & offset array without reading the data body."""
+    if rel_pos < 0 or rel_pos + 2 > max_len:
+        return None
+    stream.seek(base_off + rel_pos)
+    raw_cnt = stream.read(2)
+    if len(raw_cnt) < 2:
+        return None
+    count = struct.unpack(">H", raw_cnt)[0]
+    if count == 0:
+        return (0, rel_pos + 2, [], rel_pos + 2)
+    if rel_pos + 3 > max_len:
+        return None
+    off_size = stream.read(1)[0]
+    if off_size not in (1, 2, 3, 4):
+        return None
+    arr_bytes = (count + 1) * off_size
+    if rel_pos + 3 + arr_bytes > max_len:
+        return None
+    raw_arr = stream.read(arr_bytes)
+    if len(raw_arr) < arr_bytes:
+        return None
+    offsets = [int.from_bytes(raw_arr[i * off_size:(i + 1) * off_size], "big") for i in range(count + 1)]
+    data_start = rel_pos + 3 + arr_bytes
+    next_rel = data_start + offsets[-1] - 1
+    if next_rel > max_len or any(offsets[i + 1] < offsets[i] for i in range(count)):
+        return None
+    return (count, data_start, offsets, next_rel)
+
+
+def _cff_top_dict_charstrings_offset(dict_bytes):
+    """Parse CFF Top DICT bytes to find operator 17 (CharStrings offset)."""
+    stack = []
+    i = 0
+    n = len(dict_bytes)
+    while i < n:
+        b0 = dict_bytes[i]
+        i += 1
+        if b0 == 28:
+            if i + 2 > n:
+                break
+            stack.append(struct.unpack(">h", dict_bytes[i:i + 2])[0])
+            i += 2
+        elif b0 == 29:
+            if i + 4 > n:
+                break
+            stack.append(struct.unpack(">i", dict_bytes[i:i + 4])[0])
+            i += 4
+        elif b0 == 30:
+            while i < n:
+                byte = dict_bytes[i]
+                i += 1
+                if (byte >> 4) == 0xF or (byte & 0xF) == 0xF:
+                    break
+            stack.append(0)
+        elif 32 <= b0 <= 246:
+            stack.append(b0 - 139)
+        elif 247 <= b0 <= 250:
+            if i >= n:
+                break
+            stack.append((b0 - 247) * 256 + dict_bytes[i] + 108)
+            i += 1
+        elif 251 <= b0 <= 254:
+            if i >= n:
+                break
+            stack.append(-(b0 - 251) * 256 - dict_bytes[i] - 108)
+            i += 1
+        elif b0 == 12:
+            i += 1
+            stack.clear()
+        elif b0 <= 21:
+            if b0 == 17 and stack:
+                return int(stack[-1])
+            stack.clear()
+    return None
+
+
+def _read_cff_charstrings_lengths(stream, cff_off, cff_len):
+    """Seek-only extraction of per-GID CFF 1.0 CharStrings byte lengths without loading glyph bytecodes."""
+    if cff_len < 4:
+        return None
+    stream.seek(cff_off)
+    hdr = stream.read(4)
+    if len(hdr) < 4 or hdr[0] != 1:
+        return None
+    hdr_size = hdr[2]
+    name_idx = _read_cff_index_header(stream, cff_off, cff_len, hdr_size)
+    if not name_idx:
+        return None
+    top_idx = _read_cff_index_header(stream, cff_off, cff_len, name_idx[3])
+    if not top_idx or top_idx[0] < 1:
+        return None
+    _, data_start, offsets, _ = top_idx
+    d0_start = data_start + offsets[0] - 1
+    d0_len = offsets[1] - offsets[0]
+    if d0_len <= 0 or d0_len > 65536 or d0_start + d0_len > cff_len:
+        return None
+    stream.seek(cff_off + d0_start)
+    cs_off = _cff_top_dict_charstrings_offset(stream.read(d0_len))
+    if cs_off is None or cs_off <= 0 or cs_off >= cff_len:
+        return None
+    cs_idx = _read_cff_index_header(stream, cff_off, cff_len, cs_off)
+    if not cs_idx or cs_idx[0] < 1:
+        return None
+    cs_cnt, _, cs_offs, _ = cs_idx
+    return [cs_offs[i + 1] - cs_offs[i] for i in range(cs_cnt)]
+
+
+def font_info(path, face_index=0):
     """Read OpenType name, OS/2, maxp & head metadata from TTF/OTF/TTC/WOFF using stdlib only."""
     p = Path(path)
     want = (b"name", b"OS/2", b"maxp", b"head")
+    face_count = 1
     with p.open("rb") as stream:
         sig = stream.read(4)
         if len(sig) < 4:
@@ -419,13 +547,7 @@ def font_info(path):
             is_ttc = False
             if sig == b"ttcf":
                 is_ttc = True
-                ttc_hdr = stream.read(12)
-                if len(ttc_hdr) < 12:
-                    raise ValueError("truncated TTC header")
-                num_fonts = struct.unpack(">I", ttc_hdr[4:8])[0]
-                if num_fonts < 1:
-                    raise ValueError("empty TTC font collection")
-                sfnt_offset = struct.unpack(">I", ttc_hdr[8:12])[0]
+                sfnt_offset, face_count = _read_ttc_face_offset(stream, face_index)
             container, entries = _read_sfnt_tables(stream, sfnt_offset)
             if is_ttc:
                 container = "ttc"
@@ -442,6 +564,9 @@ def font_info(path):
                     raw_tables[tag] = blob
 
     meta = {"container": container}
+    if container == "ttc":
+        meta["face_count"] = face_count
+        meta["face_index"] = face_index
     if b"OS/2" in raw_tables and len(raw_tables[b"OS/2"]) >= 62:
         vend = raw_tables[b"OS/2"][58:62].decode("ascii", errors="replace").replace("\x00", "").strip()
         if vend:
@@ -657,7 +782,7 @@ def _stratified_sample_codepoints(shared_cps, sample_size):
     return picked, cjk_cnt
 
 
-def _load_font_compare_context(path):
+def _load_font_compare_context(path, face_index=0):
     p = Path(path)
     stream = p.open("rb")
     try:
@@ -666,6 +791,7 @@ def _load_font_compare_context(path):
             raise ValueError(f"truncated font file: {p.name}")
         if sig == b"wOF2":
             raise ValueError(f"WOFF2 font cannot be compared without decompression: {p.name}")
+        face_count = 1
         if sig == b"wOFF":
             hdr = sig + stream.read(40)
             if len(hdr) < 44:
@@ -689,10 +815,7 @@ def _load_font_compare_context(path):
         else:
             sfnt_offset = 0
             if sig == b"ttcf":
-                ttc_hdr = stream.read(12)
-                if len(ttc_hdr) < 12:
-                    raise ValueError(f"truncated TTC header: {p.name}")
-                sfnt_offset = struct.unpack(">I", ttc_hdr[8:12])[0]
+                sfnt_offset, face_count = _read_ttc_face_offset(stream, face_index)
             container, entries = _read_sfnt_tables(stream, sfnt_offset)
             blobs = {}
             for tag in (b"head", b"maxp", b"hhea", b"hmtx", b"cmap", b"loca"):
@@ -711,11 +834,17 @@ def _load_font_compare_context(path):
         hmtx = _parse_hmtx_table(blobs.get(b"hmtx", b""), num_hmetrics, num_glyphs) if num_hmetrics else []
         cmap = _parse_cmap_table(blobs[b"cmap"])
         has_glyf = container != "woff" and b"glyf" in entries and b"loca" in blobs and loca_fmt in (0, 1)
+        cff_lengths = None
+        if not has_glyf and container != "woff" and b"CFF " in entries:
+            cff_off, cff_len = entries[b"CFF "]
+            cff_lengths = _read_cff_charstrings_lengths(stream, cff_off, cff_len)
         return {
             "stream": stream,
             "path": str(p),
             "upem": upem,
             "num_glyphs": num_glyphs,
+            "face_count": face_count,
+            "face_index": face_index,
             "cmap": cmap,
             "hmtx": hmtx,
             "has_glyf": has_glyf,
@@ -723,6 +852,7 @@ def _load_font_compare_context(path):
             "glyf_len": entries[b"glyf"][1] if has_glyf else 0,
             "loca": blobs.get(b"loca", b"") if has_glyf else b"",
             "loca_fmt": loca_fmt,
+            "cff_lengths": cff_lengths,
         }
     except Exception:
         stream.close()
@@ -771,19 +901,24 @@ def _read_glyf_signature(ctx, gid):
     return {"empty": False, "contours": n_contours, "pts": pts, "bbox": bbox}
 
 
-def compare_fonts(suspect_path, reference_path, sample_size=128):
-    """Stratified-sampling geometry & metric comparison to detect renamed/cloned fonts without loading full glyf."""
+def compare_fonts(suspect_path, reference_path, sample_size=128, suspect_face=0, reference_face=0):
+    """Stratified-sampling geometry & metric comparison to detect renamed/cloned fonts without loading full glyf/CFF."""
     if sample_size < 1:
         raise ValueError("sample_size must be >= 1")
-    ctx_a = _load_font_compare_context(suspect_path)
+    ctx_a = _load_font_compare_context(suspect_path, face_index=suspect_face)
     try:
-        ctx_b = _load_font_compare_context(reference_path)
+        ctx_b = _load_font_compare_context(reference_path, face_index=reference_face)
         try:
             shared = sorted(ctx_a["cmap"].keys() & ctx_b["cmap"].keys())
             cjk_shared = sum(1 for cp in shared if 0x4E00 <= cp <= 0x9FFF or 0x3400 <= cp <= 0x4DBF)
             sampled, cjk_sampled = _stratified_sample_codepoints(shared, sample_size)
             use_glyf = ctx_a["has_glyf"] and ctx_b["has_glyf"]
-            method = "ttf_glyf_topology_and_hmtx" if use_glyf else "hmtx_metrics_only"
+            use_cff = (not use_glyf) and bool(ctx_a.get("cff_lengths")) and bool(ctx_b.get("cff_lengths"))
+            method = (
+                "ttf_glyf_topology_and_hmtx" if use_glyf else
+                "otf_cff_charstring_and_hmtx" if use_cff else
+                "hmtx_metrics_only"
+            )
 
             compared = 0
             adv_hits = 0
@@ -811,6 +946,20 @@ def compare_fonts(suspect_path, reference_path, sample_size=128):
                     )
                     if topo_ok:
                         topo_hits += 1
+                elif use_cff:
+                    lens_a, lens_b = ctx_a["cff_lengths"], ctx_b["cff_lengths"]
+                    if gid_a >= len(lens_a) or gid_b >= len(lens_b) or lens_a[gid_a] <= 1 or lens_b[gid_b] <= 1:
+                        continue
+                    if adv_a is None or adv_b is None:
+                        continue
+                    lsb_a = ctx_a["hmtx"][gid_a][1] / float(ctx_a["upem"])
+                    lsb_b = ctx_b["hmtx"][gid_b][1] / float(ctx_b["upem"])
+                    compared += 1
+                    adv_ok = abs(adv_a - adv_b) <= 0.012 and abs(lsb_a - lsb_b) <= 0.012
+                    if adv_ok:
+                        adv_hits += 1
+                    if adv_ok and lens_a[gid_a] == lens_b[gid_b]:
+                        topo_hits += 1
                 else:
                     if adv_a is None or adv_b is None:
                         continue
@@ -834,11 +983,20 @@ def compare_fonts(suspect_path, reference_path, sample_size=128):
                         verdict = "partial_overlap_check_derivation"
                     else:
                         verdict = "distinct_geometry"
+                elif use_cff:
+                    topo_rate = round(topo_hits / compared, 4)
+                    bbox_rate = None
+                    if topo_rate >= 0.70:
+                        verdict = "high_similarity_suspected_clone"
+                    elif topo_rate >= 0.30:
+                        verdict = "partial_overlap_check_derivation"
+                    else:
+                        verdict = "distinct_geometry"
                 else:
                     topo_rate = bbox_rate = None
                     verdict = "metrics_similar_verify_outlines" if adv_rate >= 0.85 else "distinct_metrics"
 
-            return {
+            out = {
                 "suspect": str(Path(suspect_path).name),
                 "reference": str(Path(reference_path).name),
                 "method": method,
@@ -852,10 +1010,123 @@ def compare_fonts(suspect_path, reference_path, sample_size=128):
                 "advance_width_match_rate": adv_rate,
                 "verdict": verdict,
             }
+            if ctx_a["face_count"] > 1 or suspect_face:
+                out["suspect_face"] = suspect_face
+                out["suspect_face_count"] = ctx_a["face_count"]
+            if ctx_b["face_count"] > 1 or reference_face:
+                out["reference_face"] = reference_face
+                out["reference_face_count"] = ctx_b["face_count"]
+            return out
         finally:
             ctx_b["stream"].close()
     finally:
         ctx_a["stream"].close()
+
+
+_REUSE_SPDX_RE = re.compile(r"^[A-Za-z0-9.\-+]+$")
+_CC_FORBIDDEN_MARKS_RE = re.compile(r"(?:cc[\s-]?(?:by|0)|creative\s*commons\s*(?:attribution|zero)|知识共享\s*(?:署名|零))", re.I)
+
+
+def _normalize_reuse_spdx(raw, slot):
+    text = str(raw or "").strip()
+    if slot == "marks":
+        if _CC_FORBIDDEN_MARKS_RE.search(text) and not re.search(r"禁|不得|不适用|exclud|prohibit|not\s+applicable", text, re.I):
+            raise ValueError(f"Refusing to emit CC BY/CC0 on restricted marks slot in REUSE.toml ({text!r})")
+        if text.startswith("LicenseRef-") and _REUSE_SPDX_RE.fullmatch(text):
+            return text
+        return "LicenseRef-Brand-Trademark"
+    if not text:
+        defaults = {"content": "CC-BY-4.0", "fonts": "OFL-1.1", "code_tokens": "MIT"}
+        return defaults[slot]
+    # Normalize OFL-1.1-RFN / OFL-1.1-no-RFN -> official SPDX ID OFL-1.1 (REUSE requires strict SPDX IDs)
+    if text in ("OFL-1.1-RFN", "OFL-1.1-no-RFN"):
+        return "OFL-1.1"
+    if _REUSE_SPDX_RE.fullmatch(text):
+        return text
+    if re.search(r"cc[\s-]*by[\s-]*4\.0", text, re.I):
+        return "CC-BY-4.0"
+    if re.search(r"\bmit\b", text, re.I):
+        return "MIT"
+    if re.search(r"apache[\s-]*2\.0", text, re.I):
+        return "Apache-2.0"
+    if re.search(r"\bofl[\s-]*1\.1\b", text, re.I):
+        return "OFL-1.1"
+    return f"LicenseRef-{slot.replace('_', '-').title()}"
+
+
+def _toml_str(val):
+    return json.dumps(str(val), ensure_ascii=False)
+
+
+def generate_reuse_toml(brand_data, assets_inventory=None, copyright_holder=None):
+    """Generate a REUSE 3.3 compliant REUSE.toml reflecting four-way brand licensing."""
+    if not isinstance(brand_data, dict):
+        raise ValueError("Expected brand object for REUSE.toml generation")
+    meta = brand_data.get("meta") if isinstance(brand_data.get("meta"), dict) else {}
+    gov = brand_data.get("governance") if isinstance(brand_data.get("governance"), dict) else {}
+    holder = str(copyright_holder or meta.get("name") or meta.get("steward") or "Brand Maintainers").strip()
+    raw_ledger = gov.get("assets_license")
+    ledger = raw_ledger if isinstance(raw_ledger, dict) else {}
+    if isinstance(raw_ledger, str) and raw_ledger.strip():
+        if _CC_FORBIDDEN_MARKS_RE.search(raw_ledger) and not re.search(r"禁|不得|不适用|exclud|prohibit|not\s+applicable", raw_ledger, re.I):
+            raise ValueError(f"Refusing to emit CC BY/CC0 on restricted marks slot in REUSE.toml ({raw_ledger!r})")
+
+    spdx = {slot: _normalize_reuse_spdx(ledger.get(slot, ""), slot) for slot in ("marks", "content", "fonts", "code_tokens")}
+
+    slot_paths = {"marks": [], "fonts": [], "content": []}
+    if isinstance(assets_inventory, dict) and isinstance(assets_inventory.get("items"), list):
+        for item in assets_inventory["items"]:
+            s = item.get("license_slot")
+            p = item.get("path")
+            if s in slot_paths and isinstance(p, str) and p.strip():
+                slot_paths[s].append(p.strip())
+
+    blocks = [
+        "version = 1",
+        f'SPDX-PackageName = {_toml_str(meta.get("name") or "brand-kit")}',
+        "",
+        "# Generated by vIntelligence from four-way governance.assets_license (REUSE 3.3).",
+        "# Ensure any LicenseRef-* files exist under LICENSES/<LicenseRef-ID>.txt.",
+    ]
+
+    def add_block(comment, paths, license_id, extra_comment=""):
+        blocks.append("")
+        blocks.append(f"# {comment}")
+        if extra_comment:
+            blocks.append(f"# {extra_comment}")
+        blocks.append("[[annotations]]")
+        blocks.append("path = [" + ", ".join(_toml_str(p) for p in paths) + "]")
+        blocks.append('precedence = "aggregate"')
+        blocks.append(f"SPDX-FileCopyrightText = {_toml_str(holder)}")
+        blocks.append(f"SPDX-License-Identifier = {_toml_str(license_id)}")
+
+    add_block(
+        "1. Marks & trademarks (copyright reserved; revocable trademark policy, never CC BY/CC0)",
+        sorted(slot_paths["marks"]) or ["assets/logos/**", "assets/marks/**", "*logo*.svg", "*mark*.svg", "favicon.*"],
+        spdx["marks"],
+    )
+    add_block(
+        "2. Content, documentation & specimens (excludes identifiable human portraits)",
+        sorted(slot_paths["content"]) or ["DESIGN.md", "brand-book.html", "deck-specimen.html", "publication-specimen.html", "docs/**"],
+        spdx["content"],
+    )
+    typefaces = brand_data.get("assets", {}).get("typefaces", []) if isinstance(brand_data.get("assets"), dict) else []
+    font_notes = ", ".join(
+        f"{t.get('name')} ({t.get('license', spdx['fonts'])})"
+        for t in typefaces if isinstance(t, dict) and t.get("name")
+    )
+    add_block(
+        "3. Brand & non-Latin fonts",
+        sorted(slot_paths["fonts"]) or ["assets/fonts/**", "*.ttf", "*.otf", "*.woff", "*.woff2"],
+        spdx["fonts"],
+        extra_comment=f"Declared typefaces: {font_notes}" if font_notes else "",
+    )
+    add_block(
+        "4. Design tokens, CSS themes & component manifests (permissive OSI license)",
+        ["tokens.dtcg.json", "tokens.css", "docs-theme-starter.css", "components.manifest.json", "motion.tokens.css"],
+        spdx["code_tokens"],
+    )
+    return "\n".join(blocks) + "\n"
 
 def scan_assets(assets_dir, brand_data=None):
     base = Path(assets_dir)

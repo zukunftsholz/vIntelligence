@@ -441,6 +441,11 @@ _HTML_INLINE_STYLE_RE = re.compile(r"""\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')""",
 _HTML_EXT_LINK_RE = re.compile(r"""<link\b[^>]*>""", re.I)
 _HTML_STYLE_RE = re.compile(r"""<style\b[^>]*>(.*?)</style>""", re.I | re.S)
 _REDUCED_MOTION_RE = re.compile(r"""@media\b[^{]*\bprefers-reduced-motion\b""", re.I)
+_AT_PAGE_RE = re.compile(r"""@page\b[^{]*\{([^}]*)\}""", re.I | re.S)
+_PRINT_UNIT_RE = re.compile(r"""\b(?:A[3-6]|B5|letter|legal)\b|\d(?:\.\d+)?\s*(?:mm|cm|in|pt)\b""", re.I)
+_TINY_FONT_RE = re.compile(r"""font-size\s*:\s*([0-9]+(?:\.[0-9]+)?)\s*(pt|px)\b""", re.I)
+_FORCED_COLORS_RE = re.compile(r"""@media\b[^{]*\bforced-colors\b""", re.I)
+_DARK_SUPPORT_RE = re.compile(r"""prefers-color-scheme\s*:\s*dark\b|data-theme\s*=\s*["']?dark\b|\.dark\b""", re.I)
 
 
 def _strip_css_comments(text):
@@ -496,7 +501,7 @@ def _has_external_html(text):
     return False
 
 
-def _check_offline_and_motion_specimens(root, errors):
+def _check_offline_and_motion_specimens(root, errors, warnings=None):
     css_texts = {}
     html_texts = {}
     for path in sorted(root.rglob("*"), key=lambda p: p.relative_to(root).as_posix()):
@@ -529,6 +534,30 @@ def _check_offline_and_motion_specimens(root, errors):
         if not _REDUCED_MOTION_RE.search(combined):
             errors.append("motion-specimen.html: 缺少 prefers-reduced-motion 静态终帧规则")
 
+    if warnings is not None:
+        if "publication-specimen.html" in html_texts:
+            pub_html = _strip_html_comments(html_texts["publication-specimen.html"])
+            pub_css = _strip_css_comments("\n".join(_HTML_STYLE_RE.findall(pub_html)))
+            page_blocks = _AT_PAGE_RE.findall(pub_css)
+            if not page_blocks:
+                warnings.append("publication-specimen.html: 缺少 CSS @page 印刷版面规则（Tier 1 静态出版须声明纸幅与边距）")
+            elif not any(_PRINT_UNIT_RE.search(blk) for blk in page_blocks):
+                warnings.append("publication-specimen.html: @page 规则缺少物理纸幅或 mm/cm/in/pt 尺寸声明")
+            tiny = [f"{v}{u}" for v, u in _TINY_FONT_RE.findall(pub_css)
+                    if (u.lower() == "pt" and 0 < float(v) < 6.0) or (u.lower() == "px" and 0 < float(v) < 8.0)]
+            if tiny:
+                warnings.append(f"publication-specimen.html: 检测到极小印刷字号（{tiny[0]}），低于清晰印制底线")
+
+        if "brand-book.html" in html_texts:
+            bb_html = _strip_html_comments(html_texts["brand-book.html"])
+            bb_styles = _HTML_STYLE_RE.findall(bb_html)
+            if bb_styles:
+                bb_css = _strip_css_comments("\n".join(bb_styles) + "\n" + css_texts.get("tokens.css", ""))
+                if not _FORCED_COLORS_RE.search(bb_css):
+                    warnings.append("brand-book.html: 缺少 @media (forced-colors: active) 高对比度系统主题适配")
+                if not _DARK_SUPPORT_RE.search(bb_css) and not _DARK_SUPPORT_RE.search(bb_html):
+                    warnings.append("brand-book.html: 缺少深色模式支持（prefers-color-scheme: dark 或 [data-theme=\"dark\"]）")
+
 
 def validate_contract(edition_dir, strict=False):
     root = Path(edition_dir)
@@ -554,7 +583,7 @@ def validate_contract(edition_dir, strict=False):
                 count = _check_components(load(path), tokens, errors, warnings)
         except (OSError, ValueError, RecursionError) as exc:
             errors.append(f"{path.name}: {exc}")
-    _check_offline_and_motion_specimens(root, errors)
+    _check_offline_and_motion_specimens(root, errors, warnings)
     summary = dict(tokens=len(tokens), components=count, has_design_md=design.is_file(),
                    has_tokens_css=css.is_file(), has_components_manifest=manifest.is_file())
     return dict(ok=not errors and not (strict and warnings), errors=errors, warnings=warnings,
@@ -571,8 +600,14 @@ def _format_css_value(value):
     return raw
 
 
-def compile_tokens_css(dtcg_path, tailwind=False):
+COMPILE_TARGETS = ("css", "tailwind", "docusaurus", "vitepress")
+
+
+def compile_tokens_css(dtcg_path, tailwind=False, target=None):
     """Deterministically compile tokens.dtcg.json into isomorphic CSS custom properties (no UI templates)."""
+    mode_target = (target or ("tailwind" if tailwind else "css")).strip().lower()
+    if mode_target not in COMPILE_TARGETS:
+        raise ValueError(f"Unsupported compile target {mode_target!r}; choose from {', '.join(COMPILE_TARGETS)}")
     p = Path(dtcg_path)
     errors, warnings = [], []
     tokens, resolved = _read_tokens(p, errors, warnings, label=p.name)
@@ -597,7 +632,7 @@ def compile_tokens_css(dtcg_path, tailwind=False):
         if dark_raw is not None and _css_value(dark_raw) != _css_value(light_raw):
             dark_lines.append(f"  {css_var}: {_format_css_value(dark_raw)};")
 
-        if tailwind:
+        if mode_target == "tailwind":
             kind = info.get("$type", "")
             slug = name[len("semantic."):].replace(".", "-") if name.startswith("semantic.") else name.replace(".", "-")
             if kind == "color" and name.startswith("semantic."):
@@ -623,6 +658,274 @@ def compile_tokens_css(dtcg_path, tailwind=False):
             "}"
         )
         chunks.append("[data-theme=\"dark\"] {\n  color-scheme: dark;\n" + "\n".join(dark_lines) + "\n}")
-    if tailwind and tw_lines:
+    if mode_target == "tailwind" and tw_lines:
         chunks.append("/* Optional Tailwind CSS v4 @theme bridge */\n@theme {\n" + "\n".join(tw_lines) + "\n}")
+    elif mode_target == "docusaurus":
+        doc_map = [
+            ("--ifm-color-primary", "semantic.brand.accent"),
+            ("--ifm-background-color", "semantic.surface.canvas"),
+            ("--ifm-font-color-base", "semantic.ink.primary"),
+            ("--ifm-color-content-secondary", "semantic.ink.muted"),
+        ]
+        doc_lines = [f"  {hook}: var(--{tok.replace('.', '-')});" for hook, tok in doc_map if tok in tokens]
+        if doc_lines:
+            chunks.append("/* Optional Docusaurus (Infima) variable bridge */\n:root {\n" + "\n".join(doc_lines) + "\n}")
+    elif mode_target == "vitepress":
+        vp_map = [
+            ("--vp-c-brand-1", "semantic.brand.accent"),
+            ("--vp-c-bg", "semantic.surface.canvas"),
+            ("--vp-c-text-1", "semantic.ink.primary"),
+            ("--vp-c-text-2", "semantic.ink.muted"),
+        ]
+        vp_lines = [f"  {hook}: var(--{tok.replace('.', '-')});" for hook, tok in vp_map if tok in tokens]
+        if vp_lines:
+            chunks.append("/* Optional VitePress variable bridge */\n:root {\n" + "\n".join(vp_lines) + "\n}")
     return "\n\n".join(chunks) + "\n"
+
+
+def _hex_to_figma_rgba(hex_str):
+    h = hex_str.strip().lstrip("#")
+    if len(h) not in (6, 8):
+        raise ValueError(f"Invalid hex color for Figma RGBA: {hex_str}")
+    r = int(h[0:2], 16) / 255.0
+    g = int(h[2:4], 16) / 255.0
+    b = int(h[4:6], 16) / 255.0
+    a = int(h[6:8], 16) / 255.0 if len(h) == 8 else 1.0
+    return {"r": round(r, 6), "g": round(g, 6), "b": round(b, 6), "a": round(a, 6)}
+
+
+def _figma_rgba_to_hex(rgba):
+    def ch(v):
+        return max(0, min(255, int(round(float(v) * 255))))
+    r, g, b = ch(rgba["r"]), ch(rgba["g"]), ch(rgba["b"])
+    a = ch(rgba.get("a", 1.0))
+    if a < 255:
+        return "#{:02X}{:02X}{:02X}{:02X}".format(r, g, b, a)
+    return "#{:02X}{:02X}{:02X}".format(r, g, b)
+
+
+def _split_measure(val, kind):
+    if isinstance(val, dict) and "value" in val and "unit" in val:
+        return float(val["value"]), str(val["unit"])
+    if isinstance(val, str):
+        m = re.fullmatch(r"([+-]?(?:\d*\.)?\d+)([a-z]+)", val.strip())
+        if m:
+            num = float(m.group(1))
+            return (int(num) if num.is_integer() else num), m.group(2)
+    raise ValueError(f"Invalid {kind} measure: {val!r}")
+
+
+def export_figma_variables(dtcg_path):
+    """Export validated tokens.dtcg.json into Figma Variables JSON (collections, modes, RGBA, VARIABLE_ALIAS)."""
+    p = Path(dtcg_path)
+    errors, warnings = [], []
+    tokens, resolved = _read_tokens(p, errors, warnings, label=p.name)
+    _contrast(tokens, resolved, errors)
+    if errors:
+        raise ValueError("; ".join(errors))
+
+    buckets = {}
+    for name, info in tokens.items():
+        figma_ext = info.get("$extensions", {}).get("com.figma", {})
+        coll = figma_ext.get("collection") if isinstance(figma_ext, dict) else None
+        if not isinstance(coll, str) or not coll.strip():
+            coll = "Primitive" if name.startswith("primitive.") else "Semantic" if name.startswith("semantic.") else "Tokens"
+        buckets.setdefault(coll, []).append((name, info))
+
+    collections = []
+    for coll_name, entries in buckets.items():
+        has_dark = any(
+            _css_value(_modes(info["$value"]).get("light")) != _css_value(_modes(info["$value"]).get("dark"))
+            for _, info in entries
+        )
+        modes = [{"modeId": "light", "name": "Light"}, {"modeId": "dark", "name": "Dark"}] if has_dark else [{"modeId": "light", "name": "Default"}]
+        variables = []
+        for name, info in entries:
+            kind = info["$type"]
+            mode_map = _modes(info["$value"])
+            figma_ext = info.get("$extensions", {}).get("com.figma", {})
+            scopes = figma_ext.get("scopes") if isinstance(figma_ext, dict) and isinstance(figma_ext.get("scopes"), list) else ["ALL_SCOPES"]
+            unit = None
+
+            def encode_val(raw):
+                nonlocal unit
+                target_tok = _alias(raw)
+                if target_tok:
+                    return {"type": "VARIABLE_ALIAS", "id": "VariableID:" + target_tok}
+                if kind == "color":
+                    return _hex_to_figma_rgba(raw)
+                if kind in UNITS:
+                    num, u = _split_measure(raw, kind)
+                    unit = u
+                    return num
+                if kind == "number":
+                    return raw
+                return str(raw)
+
+            resolved_type = "COLOR" if kind == "color" else "FLOAT" if kind in ("dimension", "duration", "number") else "STRING"
+            vbm = {"light": encode_val(mode_map["light"])}
+            if has_dark:
+                vbm["dark"] = encode_val(mode_map["dark"])
+            var_obj = {
+                "id": "VariableID:" + name,
+                "name": name.replace(".", "/"),
+                "resolvedType": resolved_type,
+                "valuesByMode": vbm,
+                "scopes": scopes,
+                "description": info.get("$description", ""),
+                "codeSyntax": {"WEB": "var(--" + name.replace(".", "-") + ")"},
+                "extensions": {"com.vintelligence": {"dtcgType": kind, **({"unit": unit} if unit else {})}},
+            }
+            if info.get("$deprecated") is not None:
+                var_obj["deprecated"] = info["$deprecated"]
+            variables.append(var_obj)
+        collections.append({
+            "id": "VariableCollectionId:" + coll_name.lower(),
+            "name": coll_name,
+            "defaultModeId": "light",
+            "modes": modes,
+            "variables": variables,
+        })
+    return {
+        "$spec": "vintelligence-figma-variables/1.0",
+        "source": p.name,
+        "collections": collections,
+    }
+
+
+def _norm_figma_path(raw_name):
+    parts = [re.sub(r"[^A-Za-z0-9_-]+", "-", seg.strip()).strip("-") for seg in str(raw_name).replace("\\", "/").split("/") if seg.strip()]
+    if not parts:
+        raise ValueError(f"Invalid Figma variable name: {raw_name!r}")
+    return ".".join(parts)
+
+
+def import_figma_variables(figma_path):
+    """Import Figma Variables JSON (nested collections or Figma REST API meta.* shape) into W3C DTCG JSON."""
+    data = load(figma_path)
+    if not isinstance(data, dict):
+        raise ValueError("Figma Variables JSON must be an object")
+
+    collections_list = []
+    if isinstance(data.get("collections"), list):
+        collections_list = data["collections"]
+    else:
+        meta = data.get("meta") if isinstance(data.get("meta"), dict) else data
+        vc_map = meta.get("variableCollections")
+        v_map = meta.get("variables")
+        if isinstance(vc_map, dict) and isinstance(v_map, dict):
+            by_coll = {}
+            for vid, vobj in v_map.items():
+                if not isinstance(vobj, dict):
+                    continue
+                vcopy = dict(vobj)
+                vcopy.setdefault("id", vid)
+                by_coll.setdefault(vcopy.get("variableCollectionId", ""), []).append(vcopy)
+            for cid, cobj in vc_map.items():
+                if not isinstance(cobj, dict):
+                    continue
+                collections_list.append({
+                    "id": cid,
+                    "name": cobj.get("name", cid),
+                    "defaultModeId": cobj.get("defaultModeId"),
+                    "modes": cobj.get("modes", []),
+                    "variables": by_coll.get(cid, []),
+                })
+        else:
+            raise ValueError("Expected 'collections' list or Figma REST API 'variableCollections'/'variables'")
+
+    id_to_path = {}
+    for coll in collections_list:
+        for var in coll.get("variables", []):
+            if isinstance(var, dict) and var.get("id") and var.get("name"):
+                id_to_path[var["id"]] = _norm_figma_path(var["name"])
+
+    root = {"$description": "Imported from Figma Variables JSON via vIntelligence."}
+    for coll in collections_list:
+        coll_name = str(coll.get("name") or "").strip()
+        mode_roles = {}
+        modes = coll.get("modes", [])
+        for idx, m in enumerate(modes):
+            if not isinstance(m, dict) or not m.get("modeId"):
+                continue
+            mname = str(m.get("name") or "").strip().lower()
+            if "dark" in mname:
+                mode_roles[m["modeId"]] = "dark"
+            elif "light" in mname or mname == "default" or idx == 0:
+                mode_roles[m["modeId"]] = "light"
+        if not mode_roles and coll.get("defaultModeId"):
+            mode_roles[coll["defaultModeId"]] = "light"
+
+        for var in coll.get("variables", []):
+            if not isinstance(var, dict) or not var.get("name"):
+                continue
+            path = _norm_figma_path(var["name"])
+            vext = var.get("extensions", {}).get("com.vintelligence", {}) if isinstance(var.get("extensions"), dict) else {}
+            rtype = str(var.get("resolvedType") or "").upper()
+            dtcg_type = vext.get("dtcgType")
+            unit = vext.get("unit")
+            if not dtcg_type:
+                if rtype == "COLOR":
+                    dtcg_type = "color"
+                elif rtype == "FLOAT":
+                    if any(seg in path.lower().split(".") for seg in ("space", "spacing", "radius", "size", "gap", "padding", "width", "height")):
+                        dtcg_type = "dimension"
+                        unit = unit or "px"
+                    else:
+                        dtcg_type = "number"
+                else:
+                    dtcg_type = "fontFamily" if "font" in path.lower() else "number"
+
+            def decode_val(raw):
+                if isinstance(raw, dict) and raw.get("type") == "VARIABLE_ALIAS":
+                    tid = raw.get("id")
+                    if tid not in id_to_path:
+                        raise ValueError(f"{path}: unresolved VARIABLE_ALIAS {tid!r}")
+                    return "{" + id_to_path[tid] + "}"
+                if dtcg_type == "color":
+                    if isinstance(raw, dict) and all(k in raw for k in ("r", "g", "b")):
+                        return _figma_rgba_to_hex(raw)
+                    if isinstance(raw, str):
+                        return raw.strip()
+                    raise ValueError(f"{path}: invalid Figma color value {raw!r}")
+                if dtcg_type in UNITS:
+                    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+                        num = int(raw) if float(raw).is_integer() else raw
+                        return f"{num}{unit or ('px' if dtcg_type == 'dimension' else 'ms')}"
+                    return str(raw)
+                return raw
+
+            vbm = var.get("valuesByMode", {})
+            if not isinstance(vbm, dict) or not vbm:
+                raise ValueError(f"{path}: missing valuesByMode")
+            mode_vals = {}
+            for mid, raw in vbm.items():
+                role = mode_roles.get(mid)
+                if role in MODES:
+                    mode_vals[role] = decode_val(raw)
+            if not mode_vals:
+                first_val = next(iter(vbm.values()))
+                mode_vals["light"] = decode_val(first_val)
+            if "light" in mode_vals and "dark" in mode_vals and mode_vals["light"] != mode_vals["dark"]:
+                final_val = {"light": mode_vals["light"], "dark": mode_vals["dark"]}
+            else:
+                final_val = mode_vals.get("light", mode_vals.get("dark"))
+
+            node_obj = {"$type": dtcg_type, "$value": final_val}
+            if var.get("description"):
+                node_obj["$description"] = str(var["description"])
+            if var.get("deprecated") is not None:
+                node_obj["$deprecated"] = var["deprecated"]
+            scopes = var.get("scopes")
+            if coll_name and (coll_name not in ("Primitive", "Tokens") or (isinstance(scopes, list) and scopes != ["ALL_SCOPES"])):
+                figma_meta = {"collection": coll_name}
+                if isinstance(scopes, list) and scopes:
+                    figma_meta["scopes"] = scopes
+                node_obj["$extensions"] = {"com.figma": figma_meta}
+
+            cur = root
+            segs = path.split(".")
+            for seg in segs[:-1]:
+                cur = cur.setdefault(seg, {})
+            cur[segs[-1]] = node_obj
+    return root

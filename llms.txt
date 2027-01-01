@@ -1,6 +1,6 @@
 # vIntelligence
 
-> Open-source, local-first brand guidelines and design token framework (`vintelligence/3.0`) for open-source communities, solo creators, and nonprofits. A lightweight alternative to Frontify with zero-dependency Python 3.8+ validation, WCAG 2.2 contrast & OKLCH/CVD advisories, W3C DTCG tokens & deterministic CSS compiler, `DESIGN.md`, Figma/Stitch MCP round-trip contracts, SVG/OpenType asset forensics, and an optional 10-tool stdio MCP server.
+> Open-source, local-first brand guidelines and design token framework (`vintelligence/3.0`) for open-source communities, solo creators, and nonprofits. A lightweight alternative to Frontify with zero-dependency Python 3.8+ validation, WCAG 2.2 contrast & OKLCH/CVD advisories, W3C DTCG tokens, Figma Variables JSON bridge & deterministic CSS compiler, `DESIGN.md`, `REUSE.toml` export, SVG/OpenType asset forensics, and an optional 11-tool stdio MCP server.
 
 ## Primary Entry Points
 
@@ -37,4 +37,5 @@
 - [07 · Cross-Harness Rehearsal](docs/07-rehearsal.md)
 - [Blindspots Catalog](catalog/blindspots.json): 78-item staged blindspot ledger (`vintelligence-blindspots/3.0`; `solo` checks 12 core items).
 - [Verified Open-Source Font Catalog](catalog/open-fonts.json): 258 primary-source verified open-source font families across Latin, CJK, multilingual, indie foundries, and accessibility roles, plus 8 anti-collapse pairing archetypes, a proprietary-freeware/non-DFSG denylist, T0–T3 trust gates, and `vintelligence.py fonts` / `compare-fonts` CLI tools.
+- [Cross-Media Physical Specs Catalog](catalog/media-specs.json): ISO print formats, binding gutter encroachments, ISSN/ISBN publishing zones, PWA `maskable` safe circle, and Docusaurus/VitePress/MkDocs/Sphinx theme variable hooks (`vintelligence.py specs`).
 - [Repository Conventions (AGENTS.md)](AGENTS.md): authoring principles, four-stage order, and guardrails.
