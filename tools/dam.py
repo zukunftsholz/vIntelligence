@@ -1025,12 +1025,18 @@ def compare_fonts(suspect_path, reference_path, sample_size=128, suspect_face=0,
 
 _REUSE_SPDX_RE = re.compile(r"^[A-Za-z0-9.\-+]+$")
 _CC_FORBIDDEN_MARKS_RE = re.compile(r"(?:cc[\s-]?(?:by|0)|creative\s*commons\s*(?:attribution|zero)|知识共享\s*(?:署名|零))", re.I)
+_CC_EXEMPT_MARKS_RE = re.compile(
+    r"(?:禁|不得|不适用|排除|双标|open[\s-]?use|仅开放标|开放标|"
+    r"not\s+applicable|excluded?|prohibited?|forbid(?:den)?|banned?|"
+    r"do\s+not|don't|must\s+not|never|no\s+cc\b|not\s+licensed\s+under)",
+    re.I,
+)
 
 
 def _normalize_reuse_spdx(raw, slot):
     text = str(raw or "").strip()
     if slot == "marks":
-        if _CC_FORBIDDEN_MARKS_RE.search(text) and not re.search(r"禁|不得|不适用|exclud|prohibit|not\s+applicable", text, re.I):
+        if _CC_FORBIDDEN_MARKS_RE.search(text) and not _CC_EXEMPT_MARKS_RE.search(text):
             raise ValueError(f"Refusing to emit CC BY/CC0 on restricted marks slot in REUSE.toml ({text!r})")
         if text.startswith("LicenseRef-") and _REUSE_SPDX_RE.fullmatch(text):
             return text
@@ -1068,7 +1074,7 @@ def generate_reuse_toml(brand_data, assets_inventory=None, copyright_holder=None
     raw_ledger = gov.get("assets_license")
     ledger = raw_ledger if isinstance(raw_ledger, dict) else {}
     if isinstance(raw_ledger, str) and raw_ledger.strip():
-        if _CC_FORBIDDEN_MARKS_RE.search(raw_ledger) and not re.search(r"禁|不得|不适用|exclud|prohibit|not\s+applicable", raw_ledger, re.I):
+        if _CC_FORBIDDEN_MARKS_RE.search(raw_ledger) and not _CC_EXEMPT_MARKS_RE.search(raw_ledger):
             raise ValueError(f"Refusing to emit CC BY/CC0 on restricted marks slot in REUSE.toml ({raw_ledger!r})")
 
     spdx = {slot: _normalize_reuse_spdx(ledger.get(slot, ""), slot) for slot in ("marks", "content", "fonts", "code_tokens")}

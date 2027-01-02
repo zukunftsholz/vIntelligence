@@ -147,7 +147,10 @@ def _read_tokens(path, errors, warnings=None, label="tokens.dtcg.json", groups_o
             if kind == "color" and name.startswith("semantic."):
                 issues.append(f"{name} ({mode}): 拦截未绑定变量的裸色值 {value}，须引用别名")
             elif kind == "color" and not (isinstance(value, str) and COLOR.fullmatch(value.strip())):
-                issues.append(f"{name} ({mode}): 非法 hex 颜色 {value}")
+                issues.append(f"{name} ({mode}): 非法 hex 颜色 {value}（本校验子集要求 6 或 8 位 hex 字符串）")
+            elif kind == "fontFamily" and isinstance(value, list):
+                if not value or not all(isinstance(f, str) and f.strip() for f in value):
+                    issues.append(f"{name} ({mode}): fontFamily 数组须为非空字符串列表")
             elif kind in UNITS and _measure(value, kind) is None:
                 issues.append(f"{name} ({mode}): 非法 {kind} 数值或单位")
             elif kind == "number" and type(value) not in (int, float):
@@ -199,13 +202,16 @@ def diff_tokens(base_path, incoming_path, brand_path=None):
     changed = []
     for key in sorted(base.keys() & incoming.keys()):
         old, new = base[key], incoming[key]
-        if old == new:
+        val_same = _modes(old["$value"]) == _modes(new["$value"])
+        meta_diffs = {field: (old["$" + field], new["$" + field])
+                      for field in ("type", "extensions", "description", "deprecated")
+                      if old["$" + field] != new["$" + field]}
+        if val_same and not meta_diffs:
             continue
         row = dict(token=key, old=old["$value"], new=new["$value"])
-        for field in ("type", "extensions", "description", "deprecated"):
-            if old["$" + field] != new["$" + field]:
-                row["old_" + field] = old["$" + field]
-                row["new_" + field] = new["$" + field]
+        for field, (ov, nv) in meta_diffs.items():
+            row["old_" + field] = ov
+            row["new_" + field] = nv
         changed.append(row)
     for gkey in sorted(base_groups.keys() | incoming_groups.keys()):
         old_g = base_groups.get(gkey, {"$extensions": {}, "$deprecated": None})
@@ -259,7 +265,45 @@ def _check_design(text, tokens, has_manifest, errors, warnings):
             warnings.append(f"DESIGN.md 含未在 tokens.dtcg.json 声明的色值 {color}（反例/旧稿引用可忽略；实际用色须先入令牌）")
 
 
+_CSS_GENERIC_FAMILIES = {
+    "serif", "sans-serif", "monospace", "cursive", "fantasy", "system-ui",
+    "ui-serif", "ui-sans-serif", "ui-monospace", "ui-rounded", "emoji", "math", "fangsong",
+}
+
+
+def _format_font_family_list(items):
+    parts = []
+    for raw in items:
+        s = str(raw).strip()
+        if not s:
+            continue
+        if (s.startswith('"') and s.endswith('"')) or (s.startswith("'") and s.endswith("'")):
+            parts.append(s)
+        elif s.lower() in _CSS_GENERIC_FAMILIES or re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", s):
+            parts.append(s)
+        else:
+            escaped = s.replace('"', '\\"')
+            parts.append(f'"{escaped}"')
+    return ", ".join(parts)
+
+
+def _norm_font_css(text):
+    parts = [p.strip() for p in text.split(",") if p.strip()]
+    out = []
+    for p in parts:
+        if len(p) >= 2 and p[0] == p[-1] and p[0] in ("'", '"'):
+            inner = p[1:-1].strip()
+            out.append(inner if inner.lower() in _CSS_GENERIC_FAMILIES else f'"{inner}"')
+        elif p.lower() in _CSS_GENERIC_FAMILIES or re.fullmatch(r"[A-Za-z][A-Za-z0-9-]*", p):
+            out.append(p)
+        else:
+            out.append(f'"{p}"')
+    return ", ".join(out)
+
+
 def _css_value(value):
+    if isinstance(value, list):
+        return _norm_font_css(_format_font_family_list(value))
     if isinstance(value, dict) and "unit" in value and "value" in value:
         value = f"{value['value']}{value['unit']}"
     value = str(value).strip()
@@ -295,10 +339,11 @@ def _parse_light_dark(raw):
 
 def _compare_css_binding(name, mode, raw, token_name, mode_map, resolved, errors, warnings):
     value = mode_map.get(mode)
-    scalar = isinstance(value, (str, int, float)) or (isinstance(value, dict) and "unit" in value)
+    is_font_list = isinstance(value, list) and bool(value) and all(isinstance(v, str) for v in value)
+    scalar = isinstance(value, (str, int, float)) or (isinstance(value, dict) and "unit" in value) or is_font_list
     if not scalar:
         return
-    actual_css = _css_value(raw)
+    actual_css = _norm_font_css(raw) if is_font_list else _css_value(raw)
     expected_css = _css_value(value)
     if actual_css != expected_css:
         resolved_val = resolved.get(mode, {}).get(token_name)
@@ -591,6 +636,8 @@ def validate_contract(edition_dir, strict=False):
 
 
 def _format_css_value(value):
+    if isinstance(value, list):
+        return _format_font_family_list(value)
     if isinstance(value, dict) and "unit" in value and "value" in value:
         return f"{value['value']}{value['unit']}"
     raw = str(value).strip()
@@ -624,7 +671,8 @@ def compile_tokens_css(dtcg_path, tailwind=False, target=None):
         mode_map = _modes(info["$value"])
         light_raw = mode_map.get("light")
         dark_raw = mode_map.get("dark")
-        scalar = isinstance(light_raw, (str, int, float)) or (isinstance(light_raw, dict) and "unit" in light_raw)
+        is_font_list = info.get("$type") == "fontFamily" and isinstance(light_raw, list) and bool(light_raw)
+        scalar = isinstance(light_raw, (str, int, float)) or (isinstance(light_raw, dict) and "unit" in light_raw) or is_font_list
         if not scalar:
             continue
         light_css = _format_css_value(light_raw)
@@ -744,11 +792,13 @@ def export_figma_variables(dtcg_path):
             kind = info["$type"]
             mode_map = _modes(info["$value"])
             figma_ext = info.get("$extensions", {}).get("com.figma", {})
-            scopes = figma_ext.get("scopes") if isinstance(figma_ext, dict) and isinstance(figma_ext.get("scopes"), list) else ["ALL_SCOPES"]
+            has_figma_ext = isinstance(figma_ext, dict) and bool(figma_ext)
+            scopes = figma_ext.get("scopes") if has_figma_ext and isinstance(figma_ext.get("scopes"), list) else ["ALL_SCOPES"]
             unit = None
+            was_array = False
 
             def encode_val(raw):
-                nonlocal unit
+                nonlocal unit, was_array
                 target_tok = _alias(raw)
                 if target_tok:
                     return {"type": "VARIABLE_ALIAS", "id": "VariableID:" + target_tok}
@@ -760,12 +810,22 @@ def export_figma_variables(dtcg_path):
                     return num
                 if kind == "number":
                     return raw
+                if kind == "fontFamily" and isinstance(raw, list):
+                    was_array = True
+                    return _format_font_family_list(raw)
                 return str(raw)
 
             resolved_type = "COLOR" if kind == "color" else "FLOAT" if kind in ("dimension", "duration", "number") else "STRING"
             vbm = {"light": encode_val(mode_map["light"])}
             if has_dark:
                 vbm["dark"] = encode_val(mode_map["dark"])
+            vint_meta = {"dtcgType": kind}
+            if unit:
+                vint_meta["unit"] = unit
+            if was_array:
+                vint_meta["wasArray"] = True
+            if has_figma_ext:
+                vint_meta["hasFigmaExt"] = True
             var_obj = {
                 "id": "VariableID:" + name,
                 "name": name.replace(".", "/"),
@@ -774,7 +834,7 @@ def export_figma_variables(dtcg_path):
                 "scopes": scopes,
                 "description": info.get("$description", ""),
                 "codeSyntax": {"WEB": "var(--" + name.replace(".", "-") + ")"},
-                "extensions": {"com.vintelligence": {"dtcgType": kind, **({"unit": unit} if unit else {})}},
+                "extensions": {"com.vintelligence": vint_meta},
             }
             if info.get("$deprecated") is not None:
                 var_obj["deprecated"] = info["$deprecated"]
@@ -893,6 +953,8 @@ def import_figma_variables(figma_path):
                         num = int(raw) if float(raw).is_integer() else raw
                         return f"{num}{unit or ('px' if dtcg_type == 'dimension' else 'ms')}"
                     return str(raw)
+                if dtcg_type == "fontFamily" and vext.get("wasArray") and isinstance(raw, str):
+                    return [part.strip().strip("\"'") for part in raw.split(",") if part.strip().strip("\"'")]
                 return raw
 
             vbm = var.get("valuesByMode", {})
@@ -917,7 +979,11 @@ def import_figma_variables(figma_path):
             if var.get("deprecated") is not None:
                 node_obj["$deprecated"] = var["deprecated"]
             scopes = var.get("scopes")
-            if coll_name and (coll_name not in ("Primitive", "Tokens") or (isinstance(scopes, list) and scopes != ["ALL_SCOPES"])):
+            has_explicit_scopes = isinstance(scopes, list) and bool(scopes) and scopes != ["ALL_SCOPES"]
+            emit_figma_ext = bool(vext.get("hasFigmaExt")) or has_explicit_scopes or (
+                coll_name and coll_name not in ("Primitive", "Semantic", "Tokens")
+            )
+            if coll_name and emit_figma_ext:
                 figma_meta = {"collection": coll_name}
                 if isinstance(scopes, list) and scopes:
                     figma_meta["scopes"] = scopes

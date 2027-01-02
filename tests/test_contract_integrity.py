@@ -393,3 +393,40 @@ class ContractIntegrityTest(unittest.TestCase):
         )
         res_ok = validate.validate_contract(self.edition, strict=True)
         self.assertTrue(res_ok["ok"], res_ok)
+
+    def test_dtcg_font_family_array_compile_and_zero_noise_figma_roundtrip(self):
+        from tools import vintelligence_contract
+
+        tokens = json.loads(BASE.read_text(encoding="utf-8"))
+        tokens["primitive"]["family"] = {
+            "$type": "fontFamily",
+            "latin": {"$value": ["ITC Avant Garde Gothic Std", "Century Gothic", "sans-serif"]},
+        }
+        # Semantic token without $extensions and equal light/dark pair should round-trip with 0 spurious diffs
+        tokens["semantic"]["brand"]["deep"] = {
+            "$type": "color",
+            "$value": {"light": "{primitive.color.brand-600}", "dark": "{primitive.color.brand-600}"},
+        }
+        tokens["semantic"]["type"] = {
+            "$type": "fontFamily",
+            "latin": {"$value": "{primitive.family.latin}"},
+        }
+        self.incoming.write_text(json.dumps(tokens, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        compiled = vintelligence_contract.compile_tokens_css(self.incoming)
+        self.assertIn('--primitive-family-latin: "ITC Avant Garde Gothic Std", "Century Gothic", sans-serif;', compiled)
+        self.assertIn("--semantic-type-latin: var(--primitive-family-latin);", compiled)
+        (self.edition / "tokens.css").write_text(compiled, encoding="utf-8")
+        res_contract = validate.validate_contract(self.edition, strict=True)
+        self.assertTrue(res_contract["ok"], res_contract)
+
+        # Figma Variables round-trip must produce zero spurious diff rows
+        fig = vintelligence_contract.export_figma_variables(self.incoming)
+        fig_path = self.edition.parent / "rt_fig.json"
+        imp_path = self.edition.parent / "rt_imp.dtcg.json"
+        fig_path.write_text(json.dumps(fig, ensure_ascii=False), encoding="utf-8")
+        imp = vintelligence_contract.import_figma_variables(fig_path)
+        imp_path.write_text(json.dumps(imp, ensure_ascii=False), encoding="utf-8")
+        diff = validate.diff_tokens(self.incoming, imp_path)
+        self.assertTrue(diff["ok"], diff)
+        self.assertEqual(diff["changed"], [], diff["changed"])

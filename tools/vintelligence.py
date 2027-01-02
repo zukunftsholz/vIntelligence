@@ -328,7 +328,9 @@ def fonts_cmd(args):
                 tier, status, rc = "T2", "warn", 0
             errors, warnings = [], []
             if d_hit:
-                errors.append(f"denylist: {d_hit['family']} ({d_hit.get('actual_license', '')}) - {d_hit.get('reason', '')}")
+                fam_disp = fmeta.get("family") or p.stem
+                grp_tag = f"{fam_disp} (matched denylist group: {d_hit['family']})" if _norm_font_key(fam_disp) != _norm_font_key(d_hit["family"]) else d_hit["family"]
+                errors.append(f"denylist: {grp_tag} ({d_hit.get('actual_license', '')}) - {d_hit.get('reason', '')}")
             if is_t3:
                 for note in issues:
                     if note not in errors:
@@ -373,10 +375,15 @@ def fonts_cmd(args):
         d_hit = _lookup_catalog_entry([target], denied_idx, allow_prefix=True)
         a_hit = _lookup_catalog_entry([target], allowed_idx, allow_prefix=False)
         if d_hit:
+            grp_label = (
+                f"{target}（命中警示组 {d_hit['family']} · {d_hit.get('actual_license', '')}）"
+                if _norm_font_key(target) != _norm_font_key(d_hit["family"])
+                else f"{d_hit['family']} ({d_hit.get('actual_license', '')})"
+            )
             payload = {
                 "status": "error", "stage": "fonts check", "kind": "name", "target": target, "tier": "T3",
                 "denylist_match": d_hit["family"], "actual_license": d_hit.get("actual_license", ""),
-                "errors": [f"{d_hit['family']} ({d_hit.get('actual_license', '')}): {d_hit.get('reason', '')}"],
+                "errors": [f"{grp_label}: {d_hit.get('reason', '')}"],
                 "warnings": [], "suggestions": _suggest_open_fonts(target, fonts),
             }
             rc = 1
@@ -733,6 +740,8 @@ def main():
             )
             paths = [out / item["path"] for item in data["snapshots"]] + [out / "snapshots.json"]
             extra["backend"] = data["backend"]
+            if data.get("warnings"):
+                extra["warnings"] = data["warnings"]
         elif a.cmd == "mcp":
             if not a.self_test:
                 if hasattr(sys.stdout, "reconfigure"):

@@ -62,14 +62,14 @@ description: 从原件、旧稿或一句委托直接制作、修订和验收品�
 
 打开最终文件核验，断网测试并实算 WCAG 2.2 前景/背景对比度（普通文字 ≥ 4.5:1，大字 ≥ 3:1），检查缺字、裁切、例外、错误示范与三端契约一致性（`python tools/vintelligence.py contract <交付目录>`）。按改动半径执行最小必要检查，通过后直接收口。双向核对：从最易丢的源细节追到可见落点；从成品挑高风险主张追回原件、人类决定或标明的提案。区分实测与未测项。
 
-有写权限的制作任务，在项目工作区维护简短 `HANDOFF.md`（不塞进对外作品），只写改变下次行动的信息：当前版本与入口、决定与证据、未决边界、下次最值得做的检验。遇失败或用户纠正，当轮用同一反例重试并对比前后；确有改善才将「触发条件、改法、证据、失效条件」并入项目经验，失败则撤回。定期淘汰过期经验，保持项目经验与共享规则分离。
+有写权限的制作任务，在项目工作区维护简短 `HANDOFF.md`（不塞进对外作品），只写改变下次行动的信息：当前版本与入口、决定与证据、未决边界、下次最值得做的检验；严禁将未实跑验证的分支行为或推断写入实测结论。遇失败或用户纠正，当轮用同一反例重试并对比前后；确有改善才将「触发条件、改法、证据、失效条件」并入项目经验，失败则撤回。定期淘汰过期经验，保持项目经验与共享规则分离。
 
 交付前做换手试验：让未参与制作的人或独立审阅者只凭作品完成任务；无条件时自行试做并注明区别。最终交付可直接打开的作品、验证结果和确需人拍板的分歧。
 
 ## 5. 验收清单（命令与预期）
 
 1. **三端契约与零漂移**：`python -B -X utf8 tools/vintelligence.py contract <交付目录> --strict` → `errors=0 · warnings=0`（DTCG、CSS、DESIGN.md 与可选组件清单同步）。
-2. **阶段与许可门禁**：`python -B -X utf8 tools/validate.py <brand.json> --strict`（投用前加 `--release-check`）→ 退出码 `0`（`pilot/active` 时四元许可与签字完整）。
+2. **阶段与许可门禁**：`python -B -X utf8 tools/validate.py <brand.json> --strict`（`candidate` 交接前建议顺手试跑一次 `--release-check` 提前暴露 `architecture`/四元许可格式错误；正式投用前必须通过 `--release-check`）→ 退出码 `0`。
 3. **反向回流防回归**：`python -B -X utf8 tools/vintelligence.py diff-tokens <base/tokens.dtcg.json> <incoming/tokens.dtcg.json> --brand <brand.json>` → 无未授权裸 hex 与 WCAG 对比度回退。
 4. **资产盘点与来源**：`python -B -X utf8 tools/vintelligence.py assets scan <目录> --brand <brand.json> -o <清单.json>` → 全部图片与字体已登记，`pilot/active` 无未确认 AI 标识或 `pending_assets`。
 5. **离线自包含与断网打开**：确认 `deck-specimen.html`、`publication-specimen.html`、`brand-book.html` 无外部 `http(s)://` CDN 请求，断网可直接打开并完成键盘与明暗/高对比切换。

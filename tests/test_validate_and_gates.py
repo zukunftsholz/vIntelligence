@@ -254,3 +254,34 @@ class ValidateAndGatesTest(unittest.TestCase):
         del d_ipa["assets"]["typefaces"][0]["source_verified"]
         d_ipa["assets"]["typefaces"][0]["reviewed_by"] = "alice"
         self.assertTrue(validate.validate_brand(d_ipa, strict=True)["ok"])
+
+        # Honest commercial LicenseRef-* font does NOT trigger open-source T2 counterfeit gate
+        d_ipa["assets"]["typefaces"] = [{"name": "ITC Avant Garde Gothic Std", "license": "LicenseRef-Monotype-Commercial"}]
+        self.assertTrue(validate.validate_brand(d_ipa, strict=True)["ok"])
+
+    def test_english_negative_cc_exemption_and_candidate_architecture_enum_check(self):
+        from tools import dam
+
+        d = minimal_design_brand(lifecycle_state="pilot")
+        d["meta"]["steward"] = "alice"
+        d["governance"] = {
+            "assets_license": {
+                "marks": "Restricted trademark. Written permission required; do not apply CC BY or CC0.",
+                "content": "CC-BY-4.0",
+                "fonts": "OFL-1.1",
+                "code_tokens": "MIT",
+            },
+            "trademark": "revocable",
+            "accessibility_floor": "WCAG 2.2 AA",
+        }
+        res = validate.validate_brand(d, strict=True)
+        self.assertTrue(res["ok"], res)
+        toml_out = dam.generate_reuse_toml(d)
+        self.assertIn('SPDX-License-Identifier = "LicenseRef-Brand-Trademark"', toml_out)
+
+        # Candidate stage still rejects explicitly supplied illegal architecture enums (while allowing omitted fields)
+        cand = minimal_design_brand(lifecycle_state="candidate")
+        cand["architecture"] = {"entities": [{"id": "sub-1", "relation": "endorsed", "inherits": "high"}]}
+        res_bad = validate.validate_brand(cand, strict=False)
+        self.assertFalse(res_bad["ok"])
+        self.assertTrue(any("inherits 非法" in e for e in res_bad["errors"]), res_bad["errors"])

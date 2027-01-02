@@ -46,7 +46,9 @@ _CC_PROHIBITED_RE = re.compile(
     re.I,
 )
 _CC_EXEMPT_RE = re.compile(
-    r"(?:禁用|严禁|禁止|不得|不适用|排除|双标|open[\s-]?use|仅开放标|开放标|not\s+applicable|excluded?|prohibited|open\s+badge)",
+    r"(?:禁用|严禁|禁止|不得|不适用|排除|双标|open[\s-]?use|仅开放标|开放标|"
+    r"not\s+applicable|excluded?|prohibited?|forbid(?:den)?|banned?|"
+    r"do\s+not|don't|must\s+not|never|no\s+cc\b|not\s+licensed\s+under)",
     re.I,
 )
 _MARK_SUBJECT_RE = re.compile(
@@ -462,12 +464,14 @@ def validate_brand(d, strict=False, release_check=False):
             if _text(lic) and SPDX_FONT_OK.fullmatch(lic.strip()) and _license_conflicts_with_catalog(lic, a_entry.get("spdx", "")):
                 W(f"字体 {tname}: 声明许可「{lic}」与一手核验目录「{a_entry.get('spdx')}」不符（核对上游 {a_entry.get('upstream_url', '')}）")
         elif nt and enforce_governance:
-            has_source = any(_text(t.get(k)) for k in ("source_url", "upstream_url", "source", "provenance"))
-            verified = bool(t.get("source_verified") is True or t.get("human_reviewed") is True or _text(t.get("reviewed_by")))
-            if not has_source:
-                W(f"字体 {tname}: [T2 未核验] 未收录于 catalog/open-fonts.json 且缺上游出处（source_url/source），发布前须核验一手源码与二进制 name 表以防专有字体改名套壳")
-            elif not verified:
-                W(f"字体 {tname}: [T2 待复核] 目录外字体已填出处但缺人工源码核验签章（source_verified: true 或 reviewed_by），防止伪造 source_url 绕过改名套壳审查")
+            is_proprietary_ref = _text(lic) and lic.strip().startswith("LicenseRef-")
+            if not is_proprietary_ref:
+                has_source = any(_text(t.get(k)) for k in ("source_url", "upstream_url", "source", "provenance"))
+                verified = bool(t.get("source_verified") is True or t.get("human_reviewed") is True or _text(t.get("reviewed_by")))
+                if not has_source:
+                    W(f"字体 {tname}: [T2 未核验] 未收录于 catalog/open-fonts.json 且缺上游出处（source_url/source），发布前须核验一手源码与二进制 name 表以防专有字体改名套壳")
+                elif not verified:
+                    W(f"字体 {tname}: [T2 待复核] 目录外字体已填出处但缺人工源码核验签章（source_verified: true 或 reviewed_by），防止伪造 source_url 绕过改名套壳审查")
 
     for lg in _records(assets, "logos", E):
         lg_id = lg.get("id") or lg.get("name") or lg.get("file") or "?"
@@ -586,6 +590,16 @@ def validate_brand(d, strict=False, release_check=False):
     if enforce_governance:
         _check_architecture(arch, scale, rules, E, W)
         _check_governance(_object(d, "governance", E), meta, scale, lifecycle_state, E, W)
+    elif isinstance(arch.get("entities"), list):
+        # Even in seed/candidate drafts, reject explicitly supplied illegal enum values (while allowing omitted fields).
+        for e in arch["entities"]:
+            if not isinstance(e, dict):
+                continue
+            eid = e.get("id") or "?"
+            if _text(e.get("relation")) and e["relation"] not in RELATIONS:
+                E(f"{eid}: relation 非法（{e['relation']}）")
+            if _text(e.get("inherits")) and e["inherits"] not in INHERITS:
+                E(f"{eid}: inherits 非法（{e['inherits']}，允许：full/core/intent/none）")
 
     advisories = advisory_palette_checks(d)
     ok = not local_errs and not (strict and local_warns)

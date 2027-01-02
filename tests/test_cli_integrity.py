@@ -304,3 +304,16 @@ class CliIntegrityTest(unittest.TestCase):
         reuse_file = self.work / "REUSE.toml"
         self.cli("reuse-toml", reuse_brand, "-o", reuse_file)
         self.assertTrue(reuse_file.is_file())
+
+    def test_fonts_check_alias_clarity_and_snapshot_file_output_guard(self):
+        res_cal = json.loads(self.cli("fonts", "--check", "Calibri", "--format=json", expected=1))
+        self.assertEqual(res_cal["tier"], "T3")
+        self.assertIn("Calibri", res_cal["errors"][0])
+        self.assertIn("Segoe UI", res_cal["errors"][0])
+
+        page = self.work / "specimen.html"
+        page.write_text("<!doctype html><p>proof</p>", encoding="utf-8")
+        bad_out = self.work / "shot.png"
+        res_snap = json.loads(self.cli("snapshot", page, "-o", bad_out, "--format=json", expected=1))
+        self.assertIn("directory", res_snap["errors"][0].lower())
+        self.assertFalse(bad_out.exists())

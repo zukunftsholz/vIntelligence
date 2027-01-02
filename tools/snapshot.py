@@ -82,17 +82,24 @@ def capture_snapshots(target_path, out_dir, width=1280, height=720,
                       print_pdf=False, color_scheme=None, reduced_motion=False):
     if width <= 0 or height <= 0:
         raise ValueError("Viewport width and height must be positive")
+    final = Path(out_dir)
+    if final.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".pdf"):
+        raise ValueError(f"-o must be an output directory path, not a file path: {final}")
     files = targets(target_path)
     browser = find_browser()
     if not browser:
         raise ValueError("No browser available; screenshots not verified")
     backend = "edge_headless" if "edge" in Path(browser).name.lower() else "chrome_headless"
-    final = Path(out_dir)
     if os.path.lexists(final):
         raise FileExistsError(f"Output directory already exists: {final}")
     final.parent.mkdir(parents=True, exist_ok=True)
     ext = ".pdf" if print_pdf else ".png"
     magic = b"%PDF-" if print_pdf else b"\x89PNG\r\n\x1a\n"
+    warnings = []
+    if sys.platform == "win32" and not print_pdf and width < 512:
+        warnings.append(
+            f"Windows headless Chromium enforces a ~512px minimum layout width; requested {width}x{height} may clip the right edge (verify narrow layouts at >=512px or via DevTools)."
+        )
     # Stage beside the destination so a failed capture never leaves an empty output directory.
     with tempfile.TemporaryDirectory(dir=final.parent) as stage_root:
         stage = Path(stage_root) / "screens"
@@ -120,10 +127,13 @@ def capture_snapshots(target_path, out_dir, width=1280, height=720,
                 color_scheme=color_scheme or "light", reduced_motion=bool(reduced_motion),
                 backend=backend,
             ))
-        result = manifest(stage / "snapshots.json", dict(
+        manifest_data = dict(
             backend=backend, viewport=f"{width}x{height}",
             mode="pdf" if print_pdf else "png", color_scheme=color_scheme or "light",
             reduced_motion=bool(reduced_motion), snapshots=images,
-        ))
+        )
+        if warnings:
+            manifest_data["warnings"] = warnings
+        result = manifest(stage / "snapshots.json", manifest_data)
         stage.rename(final)
     return result

@@ -3,6 +3,15 @@
 All notable framework changes to **vIntelligence** are documented here.
 The specification schema remains `"$spec": "vintelligence/3.0"` across `v3.x` releases.
 
+## [v3.2.1] - 2027-01-02
+
+### Fixed
+- **English Negative CC Exemption in `validate.py` & `dam.py`**: expanded `_CC_EXEMPT_RE` and `reuse-toml` exemption matching to recognize `do not`, `don't`, `never`, `must not`, `forbid`, and `no CC` so restricted mark notices like `"do not apply CC BY or CC0"` are no longer falsely rejected.
+- **W3C DTCG `fontFamily` Array Support** (`tools/vintelligence_contract.py`): `compile-tokens`, `contract`, `export_figma_variables`, and `import_figma_variables` now natively serialize, compare, and round-trip `fontFamily` string arrays (e.g. `["ITC Avant Garde Gothic Std", "sans-serif"]`) instead of silently omitting them.
+- **Zero-Noise Figma Round-Trip Diffs** (`tools/vintelligence_contract.py`): `import_figma_variables` stops injecting default `ALL_SCOPES` `$extensions` on semantic tokens without custom Figma metadata, and `diff_tokens` treats equal `{"light": X, "dark": X}` pairs as equivalent to scalar `X`.
+- **Precision Font & Candidate Architecture Gates** (`tools/validate.py`, `tools/vintelligence.py`): `[T2 待复核]` open-source provenance warnings no longer fire on honestly declared commercial `LicenseRef-*` fonts; `candidate`/`seed` drafts still allow omitted architecture fields while catching explicitly written illegal `relation`/`inherits` enum values; `fonts --check` displays both the queried alias and matched denylist group (e.g. `Calibri` → `Segoe UI` group).
+- **Snapshot Guardrails & Skill Tightening** (`tools/snapshot.py`, `skills/vintelligence/SKILL.md`): `snapshot -o` rejects file-like extensions (`.png`/`.pdf`/`.jpg`/`.webp`), warns on Windows headless Chromium's `~512px` minimum layout width when `width < 512`, and updates `SKILL.md` to recommend a dry-run `--release-check` before candidate handoff and forbid unverified branch assumptions in `HANDOFF.md`.
+
 ## [v3.2.0] - 2027-01-01
 
 ### Added
